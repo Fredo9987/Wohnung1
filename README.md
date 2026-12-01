@@ -1,0 +1,117 @@
+# Wohnungsplaner – Dachgeschosswohnung
+
+Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert für das iPhone (Safari, Homescreen), funktioniert ebenso auf dem MacBook. Kein Konto, kein Backend, keine kostenpflichtigen Dienste.
+
+> **Wichtig:** Beim Erstellen lagen weder der bemaßte Originalgrundriss noch das Exposé noch Fotos vor. Die Wohnungsgeometrie in `src/data/apartment.json` ist eine **plausible Platzhalter-Geometrie** und vollständig als `"source": "estimated"` markiert. Sie lässt sich in der App (Mehr → Grundriss bearbeiten) oder direkt in der JSON-Datei korrigieren. Siehe [docs/ANNAHMEN.md](docs/ANNAHMEN.md).
+
+## Funktionen
+
+- Maßstabsgetreuer Grundriss (1 Einheit = 1 cm) mit Wänden, Wandstärken, Türen inkl. Aufschlag, Fenstern, Dachfenstern, Balkon, Treppenhaus, Einbauküche und Sanitär
+- Dachschrägen mit Kniestock, Neigung, Raumhöhe und Ausdehnung; Schraffur < 1,50 m, Höhenlinien 1,50/1,80/2,00 m, Wohnfläche nach WoFlV
+- Möbel verschieben (Finger/Maus), frei drehen (Griff, 5°/45°-Raster), Breite/Tiefe per Griff ziehen, duplizieren, löschen, sperren
+- Einrasten an Wänden und Möbelkanten, optionales 5/10-cm-Raster, Live-Abstände zu Wänden und Nachbarmöbeln, Messwerkzeug mit Eckfang
+- Pinch-Zoom und Verschieben ohne Gestenkonflikte (siehe „Touch-Konzept“)
+- Rückgängig / Wiederholen (120 Schritte)
+- Möbelbibliothek (21 Kategorien, ~85 Möbel, Draufsicht-Symbole) + eigene Möbel mit Produktmaßen
+- Kollisionsprüfung mit gedrehten Formen (SAT): Überschneidung, außerhalb/Treppenhaus, Wände, Türen, Balkontür, Fenster, Dachschrägen, Raumhöhe, enge Laufwege, Erreichbarkeit aller Türen (Rasteranalyse)
+- Unsichere Höhen (Standardwert/unbekannt) und geschätzte Schrägenmaße werden ausdrücklich als unsicher gemeldet
+- Vier geprüfte Einrichtungsvarianten, beliebig viele eigene Varianten (umbenennen, duplizieren, leeren)
+- Automatische lokale Speicherung (IndexedDB), Export PNG/SVG/JSON/CSV, Import JSON
+- Möbelliste nach Räumen mit Preisen und Gesamtkosten
+- Grundriss nachträglich bearbeiten: Achs-Maßketten strecken, Räume (Eckpunkte), Wände, Öffnungen, Dachschrägen, Einbauten
+- Light/Dark Mode, Vollbild/Fokusmodus, deutsche Oberfläche
+
+## Schnellstart
+
+```bash
+npm install
+npm run dev        # Entwicklungsserver auf http://localhost:5173 (auch im WLAN erreichbar)
+npm test           # 50 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
+npm run build      # Produktionsbuild nach dist/ (inkl. Service Worker + Manifest)
+npm run preview    # Produktionsbuild lokal ansehen (Port 4173)
+```
+
+Voraussetzung: Node.js ≥ 20.
+
+## Auf dem iPhone testen (vom MacBook aus)
+
+**Variante A – im selben WLAN (am schnellsten):**
+
+1. Auf dem Mac `npm run dev` starten. Vite zeigt eine Zeile wie `Network: http://192.168.178.23:5173/`.
+2. Diese Adresse in Safari auf dem iPhone öffnen (iPhone und Mac im selben WLAN).
+3. Falls nichts lädt: macOS-Firewall (Systemeinstellungen → Netzwerk → Firewall) erlaubt eingehende Verbindungen für `node`?
+
+Hinweis: Über `http://<IP>` funktioniert der Editor vollständig, aber **Service Worker / „Zum Home-Bildschirm“ als echte PWA** benötigen HTTPS (Ausnahme: `localhost`). Für den PWA-Test Variante B oder C nutzen.
+
+**Variante B – HTTPS-Tunnel (PWA-Test ohne Deployment):**
+
+```bash
+npm run build && npm run preview
+# zweites Terminal, z. B. mit Cloudflare Tunnel (kostenlos, ohne Konto):
+npx cloudflared tunnel --url http://localhost:4173
+```
+Die ausgegebene `https://….trycloudflare.com`-Adresse in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
+
+**Debugging:** iPhone per Kabel verbinden, auf dem iPhone *Einstellungen → Safari → Erweitert → Web-Inspektor* aktivieren, auf dem Mac in Safari *Entwickler → [iPhone] → Seite*.
+
+## Dauerhaft über HTTPS bereitstellen
+
+Die App ist rein statisch (`dist/`), relative Pfade (`base: './'`) – sie läuft auf jedem statischen Hoster, auch in Unterordnern:
+
+| Anbieter | Vorgehen |
+|---|---|
+| **GitHub Pages** | Repo pushen → Settings → Pages → „GitHub Actions“ → Workflow mit `npm ci && npm run build`, Artefakt `dist` veröffentlichen. Adresse `https://<name>.github.io/<repo>/` |
+| **Netlify** | „Add new site“ → Repo wählen → Build `npm run build`, Publish `dist` (oder `dist`-Ordner per Drag & Drop hochladen) |
+| **Cloudflare Pages / Vercel** | Repo verbinden, Build `npm run build`, Output `dist` |
+
+Danach die HTTPS-Adresse in Safari öffnen → Teilen → **Zum Home-Bildschirm**. Die App startet dann im Vollbild ohne Browserleiste und funktioniert offline. Daten bleiben lokal auf dem Gerät; zum Übertragen zwischen Mac und iPhone *Mehr → Projekt (JSON)* exportieren und auf dem anderen Gerät importieren.
+
+## Touch-Konzept (Gestenkonflikte vermeiden)
+
+| Geste | Wirkung |
+|---|---|
+| 1 Finger auf freier Fläche oder auf **nicht** ausgewähltem Möbel ziehen | Grundriss verschieben |
+| Tippen auf Möbel / Raum / Wand / Tür | Auswählen (Eigenschaften-Panel öffnet sich) |
+| 1 Finger auf **ausgewähltem** Möbel ziehen | Möbel verschieben |
+| Langes Drücken (≈0,4 s) auf Möbel | auswählen und sofort verschieben |
+| Runder Griff | drehen (Raster 5°, Magnet bei 45°) |
+| Blaue Quadrate | Breite/Tiefe ändern |
+| 2 Finger | Zoomen + Verschieben; ein laufendes Verschieben wird dabei abgebrochen und zurückgesetzt |
+
+Alle Gesten laufen über eine eigene Pointer-Event-Zustandsmaschine (`src/editor/PlanCanvas.tsx`), Konva selbst hört nicht auf Events (`listening=false`). Dadurch gibt es keine konkurrierenden Drag-Handler.
+
+## Technik & Bibliotheksbewertung
+
+| Bereich | Wahl | Begründung |
+|---|---|---|
+| UI | React 19 + TypeScript | Standard, gute Typisierung, später React Three Fiber |
+| Build | Vite 8 | schnell, PWA-Plugin |
+| 2D | Konva 10 + react-konva 19 | Canvas-Rendering mit vielen Formen, flüssig auf iOS; Interaktion bewusst selbst implementiert (präziser als Konva-Drag bei Multi-Touch) |
+| Zustand | Zustand 5 | minimal, außerhalb von React nutzbar (Gesten, Export), einfacher Undo-Verlauf über unveränderliche Snapshots |
+| Styling | Tailwind CSS 3.4 | schnelles, konsistentes UI, Dark Mode per Klasse |
+| Speicher | IndexedDB über `idb-keyval` | robust, größer als localStorage, asynchron |
+| PWA | `vite-plugin-pwa` (Workbox) | Manifest + Service Worker, Offline |
+| Tests | Vitest | gleiche Vite-Pipeline |
+| 3D (später) | Three.js + React Three Fiber | gleiche Projektdaten (siehe unten) |
+
+Alle Bibliotheken sind miteinander kompatibel (react-konva 19 ↔ React 19, vite-plugin-pwa 2 ↔ Vite 8).
+
+## Projektstruktur
+
+```
+src/
+  data/apartment.json   Wohnungsgeometrie (editierbar, alle Maße markiert)
+  data/catalog.ts       Möbelbibliothek mit Standardmaßen
+  data/variants.ts      4 Einrichtungsvorschläge
+  model/types.ts        Datenmodell (2D + 3D)
+  geometry/geom.ts      Vektoren, SAT, Polygone, Wände, Türen, Dachschrägen
+  checks/validate.ts    Alle Prüfungen inkl. Laufweg-Rasteranalyse
+  editor/               Konva-Zeichnung, Gesten, Einrasten, Abstände
+  render/               Symbole (für Canvas + SVG), SVG/PNG-Export, Farben
+  store/                Zustand-Store, Undo/Redo, IndexedDB
+  ui/                   Panels, Bottom Sheet, Formulare
+tests/                  Vitest
+docs/                   Annahmen, Architektur/3D
+```
+
+Weitere Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) · [docs/ANNAHMEN.md](docs/ANNAHMEN.md)

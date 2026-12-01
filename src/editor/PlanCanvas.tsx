@@ -1,0 +1,531 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Layer, Line, Stage } from 'react-konva';
+import type Konva from 'konva';
+import type { FurnitureItem, Vec2 } from '../model/types';
+import { activeItems, selectedItem, useStore, type View } from '../store/useStore';
+import { useValidation } from './validation';
+import { useTheme } from '../ui/useTheme';
+import {
+  DimsLayer,
+  DistanceLines,
+  FixturesLayer,
+  GridLayer,
+  ItemNode,
+  MeasureLines,
+  RoomLabels,
+  RoomsLayer,
+  SelectionOverlay,
+  SlopesLayer,
+  WallsLayer,
+  resizeHandles,
+  rotationHandlePos,
+  type ResizeEdge,
+} from './PlanLayers';
+import { sideDistances, snapAngle, snapItem, snapPoint, snapSegments, type SnapGuide } from './snap';
+import { footprintParts } from '../checks/footprint';
+import { isFloorCovering } from '../checks/validate';
+import { add, dot, mul, openingGeometry, pointInPolygon, rotate, sub, v, wallSegmentPolygon, wallSolidIntervals } from '../geometry/geom';
+import { planBounds } from '../render/planData';
+import { catalogById } from '../data/catalog';
+
+export const stageRefGlobal: { current: Konva.Stage | null } = { current: null };
+
+type Hit =
+  | { kind: 'rotate'; id: string }
+  | { kind: 'resize'; id: string; edge: ResizeEdge }
+  | { kind: 'item'; id: string }
+  | { kind: 'fixture'; id: string }
+  | { kind: 'opening'; id: string }
+  | { kind: 'wall'; id: string }
+  | { kind: 'room'; id: string }
+  | null;
+
+type Mode =
+  | { t: 'idle' }
+  | { t: 'pending'; start: Vec2; hit: Hit; dragOnMove: boolean; timer?: ReturnType<typeof setTimeout> }
+  | { t: 'pan'; last: Vec2 }
+  | { t: 'drag'; id: string; startWorld: Vec2; startItem: FurnitureItem; moved: boolean }
+  | { t: 'rotate'; id: string; startItem: FurnitureItem; moved: boolean }
+  | { t: 'resize'; id: string; edge: ResizeEdge; startWorld: Vec2; startItem: FurnitureItem; moved: boolean }
+  | { t: 'pinch'; startDist: number; startMid: Vec2; startView: View };
+
+export function fitView(w: number, h: number, pad = 28): View {
+  const apt = useStore.getState().project.apartment;
+  const bb = planBounds(apt);
+  const extra = 75; // Maßketten auf allen Seiten
+  const bw = bb.width + extra * 2;
+  const bh = bb.height + extra * 2;
+  const scale = Math.max(0.05, Math.min((w - pad * 2) / bw, (h - pad * 2) / bh));
+  return { scale, x: (w - bw * scale) / 2 - (bb.minX - extra) * scale, y: (h - bh * scale) / 2 - (bb.minY - extra) * scale };
+}
+
+export default function PlanCanvas() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
+  const theme = useTheme();
+  const apt = useStore((s) => s.project.apartment);
+  const items = useStore(activeItems);
+  const view = useStore((s) => s.view);
+  const viewport = useStore((s) => s.viewport);
+  const prefs = useStore((s) => s.prefs);
+  const selection = useStore((s) => s.selection);
+  const sel = useStore(selectedItem);
+  const tool = useStore((s) => s.tool);
+  const measurements = useStore((s) => s.measurements);
+  const pendingMeasure = useStore((s) => s.pendingMeasure);
+  const dragging = useStore((s) => s.dragging);
+  const loaded = useStore((s) => s.loaded);
+  const validation = useValidation();
+  const [guides, setGuides] = useState<SnapGuide[]>([]);
+  const [cursor, setCursor] = useState<Vec2 | null>(null);
+
+  const pointers = useRef(new Map<number, { x: number; y: number; type: string }>());
+  const mode = useRef<Mode>({ t: 'idle' });
+  const segsRef = useRef<ReturnType<typeof snapSegments> | null>(null);
+  const fitted = useRef(false);
+  const userMoved = useRef(false);
+
+  // Größe beobachten
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect();
+      useStore.getState().setViewport(Math.round(r.width), Math.round(r.height));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    stageRefGlobal.current = stageRef.current;
+  });
+
+  // Einpassen beim Start und bei Größenänderung, solange noch nicht manuell gezoomt/verschoben wurde
+  useEffect(() => {
+    if (!loaded || viewport.w < 50 || viewport.h < 50) return;
+    if (fitted.current && userMoved.current) return;
+    fitted.current = true;
+    useStore.getState().setView(fitView(viewport.w, viewport.h));
+  }, [loaded, viewport]);
+
+  const toWorld = useCallback((p: Vec2): Vec2 => {
+    const vw = useStore.getState().view;
+    return { x: (p.x - vw.x) / vw.scale, y: (p.y - vw.y) / vw.scale };
+  }, []);
+
+  const localPoint = (e: { clientX: number; clientY: number }): Vec2 => {
+    const r = containerRef.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  // ------------------------------------------------------------ Trefferprüfung
+  const hitTest = useCallback((world: Vec2, touch: boolean): Hit => {
+    const s = useStore.getState();
+    const scale = s.view.scale;
+    const list = activeItems(s);
+    const cur = selectedItem(s);
+    const slop = (touch ? 22 : 12) / scale;
+    if (cur && !cur.locked) {
+      const rh = rotationHandlePos(cur, scale);
+      if (Math.hypot(world.x - rh.x, world.y - rh.y) < slop) return { kind: 'rotate', id: cur.id };
+      for (const h of resizeHandles(cur, scale)) if (Math.hypot(world.x - h.p.x, world.y - h.p.y) < slop * 0.75) return { kind: 'resize', id: cur.id, edge: h.edge };
+    }
+    const inItem = (it: FurnitureItem, tol: number) => footprintParts(it).some((p) => pointInPolygon(world, p, tol));
+    // ausgewähltes Möbel zuerst (leichter zu greifen)
+    if (cur && inItem(cur, 6 / scale)) return { kind: 'item', id: cur.id };
+    const ordered = [...list].reverse();
+    for (const it of ordered) if (!isFloorCovering(it) && inItem(it, 2 / scale)) return { kind: 'item', id: it.id };
+    // kleine Möbel: Radius um den Mittelpunkt
+    for (const it of ordered) if (!isFloorCovering(it) && Math.max(it.width, it.depth) * scale < 30 && Math.hypot(world.x - it.x, world.y - it.y) < slop) return { kind: 'item', id: it.id };
+    for (const it of ordered) if (isFloorCovering(it) && inItem(it, 0)) return { kind: 'item', id: it.id };
+    const a = s.project.apartment;
+    for (const f of a.fixtures) if (footprintParts(f).some((p) => pointInPolygon(world, p, 0))) return { kind: 'fixture', id: f.id };
+    const wallById = new Map(a.walls.map((w) => [w.id, w]));
+    for (const o of a.openings) {
+      const w = wallById.get(o.wallId);
+      if (w && pointInPolygon(world, openingGeometry(o, w).polygon, 3 / scale)) return { kind: 'opening', id: o.id };
+    }
+    for (const w of a.walls) for (const [t0, t1] of wallSolidIntervals(w, a.openings)) if (pointInPolygon(world, wallSegmentPolygon(w, t0, t1), 2 / scale)) return { kind: 'wall', id: w.id };
+    for (const r of a.rooms) if (pointInPolygon(world, r.polygon, 0)) return { kind: 'room', id: r.id };
+    return null;
+  }, []);
+
+  const applyHitSelection = (hit: Hit) => {
+    const s = useStore.getState();
+    if (!hit) return s.select(null);
+    if (hit.kind === 'rotate' || hit.kind === 'resize') return;
+    s.select({ kind: hit.kind, id: hit.id });
+  };
+
+  // ------------------------------------------------------------ Zeiger
+  const startItemMode = (kind: 'drag' | 'rotate' | 'resize', id: string, world: Vec2, edge?: ResizeEdge) => {
+    const it = activeItems(useStore.getState()).find((i) => i.id === id);
+    if (!it || it.locked) {
+      mode.current = { t: 'idle' };
+      return;
+    }
+    segsRef.current = snapSegments(useStore.getState().project.apartment, activeItems(useStore.getState()), id);
+    if (kind === 'drag') mode.current = { t: 'drag', id, startWorld: world, startItem: it, moved: false };
+    else if (kind === 'rotate') mode.current = { t: 'rotate', id, startItem: it, moved: false };
+    else mode.current = { t: 'resize', id, edge: edge!, startWorld: world, startItem: it, moved: false };
+  };
+
+  const beginEdit = () => {
+    const s = useStore.getState();
+    s.checkpoint();
+    s.setDragging(true);
+  };
+
+  const cancelItemMode = () => {
+    const m = mode.current;
+    if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') && m.moved) {
+      const s = useStore.getState();
+      const { x, y, rotation, width, depth } = m.startItem;
+      s.updateItem(m.id, { x, y, rotation, width, depth }, { record: false });
+      s.dropCheckpoint();
+      s.setDragging(false);
+    }
+    setGuides([]);
+  };
+
+  const finishItemMode = () => {
+    const m = mode.current;
+    if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') && m.moved) {
+      const s = useStore.getState();
+      s.setDragging(false);
+      const it = activeItems(s).find((i) => i.id === m.id);
+      if (it) s.refreshRooms(); // Raumzuordnung aktualisieren, ohne zusätzlichen Verlaufsschritt
+    }
+    setGuides([]);
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    const el = containerRef.current!;
+    try {
+      el.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* synthetische Events */
+    }
+    const p = localPoint(e);
+    pointers.current.set(e.pointerId, { ...p, type: e.pointerType });
+    const s = useStore.getState();
+
+    if (pointers.current.size === 2) {
+      // Zwei Finger: laufende Bearbeitung abbrechen, Pinch starten
+      if (mode.current.t === 'pending' && mode.current.timer) clearTimeout(mode.current.timer);
+      cancelItemMode();
+      const [a, b] = [...pointers.current.values()];
+      mode.current = { t: 'pinch', startDist: Math.hypot(a.x - b.x, a.y - b.y), startMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, startView: s.view };
+      return;
+    }
+    if (pointers.current.size > 2) return;
+
+    if (e.pointerType === 'mouse' && e.button !== 0) {
+      mode.current = { t: 'pan', last: p };
+      return;
+    }
+
+    const world = toWorld(p);
+    const touch = e.pointerType !== 'mouse';
+    if (s.tool === 'measure') {
+      mode.current = { t: 'pending', start: p, hit: null, dragOnMove: false };
+      return;
+    }
+    const hit = hitTest(world, touch);
+    if (hit?.kind === 'rotate' || hit?.kind === 'resize') {
+      startItemMode(hit.kind, hit.id, world, hit.kind === 'resize' ? hit.edge : undefined);
+      return;
+    }
+    if (hit?.kind === 'item') {
+      const alreadySelected = s.selection?.kind === 'item' && s.selection.id === hit.id;
+      if (!touch || alreadySelected) {
+        if (!touch && !alreadySelected) s.select({ kind: 'item', id: hit.id });
+        mode.current = { t: 'pending', start: p, hit, dragOnMove: true };
+        return;
+      }
+      // Touch auf nicht ausgewähltes Möbel: Tippen wählt aus, langes Drücken startet Verschieben, Wischen verschiebt die Ansicht
+      const timer = setTimeout(() => {
+        if (mode.current.t !== 'pending') return;
+        useStore.getState().select({ kind: 'item', id: hit.id });
+        navigator.vibrate?.(12);
+        startItemMode('drag', hit.id, world);
+      }, 380);
+      mode.current = { t: 'pending', start: p, hit, dragOnMove: false, timer };
+      return;
+    }
+    mode.current = { t: 'pending', start: p, hit, dragOnMove: false };
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const p = localPoint(e);
+    const s = useStore.getState();
+    if (s.tool === 'measure' && e.pointerType === 'mouse' && s.pendingMeasure) {
+      setCursor(snapPoint(toWorld(p), s.project.apartment, activeItems(s), 12 / s.view.scale));
+    }
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { ...p, type: e.pointerType });
+    const m = mode.current;
+
+    if (m.t === 'pinch') {
+      const pts = [...pointers.current.values()];
+      if (pts.length < 2) return;
+      const [a, b] = pts;
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const sv = m.startView;
+      userMoved.current = true;
+      const scale = clampScale(sv.scale * (dist / Math.max(m.startDist, 1)));
+      const w0 = { x: (m.startMid.x - sv.x) / sv.scale, y: (m.startMid.y - sv.y) / sv.scale };
+      s.setView({ scale, x: mid.x - w0.x * scale, y: mid.y - w0.y * scale });
+      return;
+    }
+    if (m.t === 'pending') {
+      const moved = Math.hypot(p.x - m.start.x, p.y - m.start.y);
+      const threshold = e.pointerType === 'mouse' ? 3 : 7;
+      if (moved < threshold) return;
+      if (m.timer) clearTimeout(m.timer);
+      if (s.tool === 'measure') {
+        mode.current = { t: 'pan', last: m.start };
+      } else if (m.dragOnMove && m.hit?.kind === 'item') {
+        startItemMode('drag', m.hit.id, toWorld(m.start));
+      } else {
+        mode.current = { t: 'pan', last: m.start };
+      }
+    }
+    const m2 = mode.current;
+    if (m2.t === 'pan') {
+      userMoved.current = true;
+      s.setView({ ...s.view, x: s.view.x + p.x - m2.last.x, y: s.view.y + p.y - m2.last.y });
+      m2.last = p;
+      return;
+    }
+    const world = toWorld(p);
+    const fine = e.altKey;
+    if (m2.t === 'drag') {
+      if (!m2.moved) {
+        m2.moved = true;
+        beginEdit();
+      }
+      const st = m2.startItem;
+      let x = st.x + (world.x - m2.startWorld.x);
+      let y = st.y + (world.y - m2.startWorld.y);
+      let g: SnapGuide[] = [];
+      if (s.prefs.snap && !fine && segsRef.current) {
+        const r = snapItem({ ...st, x, y }, segsRef.current, Math.min(14, 11 / s.view.scale), s.prefs.grid);
+        x = r.x;
+        y = r.y;
+        g = r.guides;
+      } else {
+        x = Math.round(x * 10) / 10;
+        y = Math.round(y * 10) / 10;
+      }
+      setGuides(g);
+      s.updateItem(m2.id, { x, y }, { record: false });
+    } else if (m2.t === 'rotate') {
+      if (!m2.moved) {
+        m2.moved = true;
+        beginEdit();
+      }
+      const st = m2.startItem;
+      const ang = (Math.atan2(world.y - st.y, world.x - st.x) * 180) / Math.PI + 90;
+      s.updateItem(m2.id, { rotation: snapAngle(ang, e.shiftKey) }, { record: false });
+    } else if (m2.t === 'resize') {
+      if (!m2.moved) {
+        m2.moved = true;
+        beginEdit();
+      }
+      const st = m2.startItem;
+      const ux = rotate(v(1, 0), st.rotation);
+      const uy = rotate(v(0, 1), st.rotation);
+      const n = m2.edge === 'r' ? ux : m2.edge === 'l' ? mul(ux, -1) : m2.edge === 'b' ? uy : mul(uy, -1);
+      let delta = dot(sub(world, m2.startWorld), n);
+      const base = m2.edge === 'r' || m2.edge === 'l' ? st.width : st.depth;
+      const step = s.prefs.grid || 1;
+      const size = Math.max(10, Math.round((base + delta) / step) * step);
+      delta = size - base;
+      const c = add(v(st.x, st.y), mul(n, delta / 2));
+      if (m2.edge === 'r' || m2.edge === 'l') s.updateItem(m2.id, { width: size, x: c.x, y: c.y }, { record: false });
+      else s.updateItem(m2.id, { depth: size, x: c.x, y: c.y }, { record: false });
+    }
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    const p = localPoint(e);
+    const m = mode.current;
+    const s = useStore.getState();
+    pointers.current.delete(e.pointerId);
+    if (m.t === 'pinch') {
+      if (pointers.current.size === 1) {
+        const rest = [...pointers.current.values()][0];
+        mode.current = { t: 'pan', last: rest };
+      } else mode.current = { t: 'idle' };
+      return;
+    }
+    if (m.t === 'pending') {
+      if (m.timer) clearTimeout(m.timer);
+      if (s.tool === 'measure') {
+        const w = snapPoint(toWorld(p), s.project.apartment, activeItems(s), (e.pointerType === 'mouse' ? 12 : 20) / s.view.scale);
+        if (!s.pendingMeasure) s.setPendingMeasure(w);
+        else {
+          s.addMeasurement(s.pendingMeasure, w);
+          setCursor(null);
+        }
+      } else applyHitSelection(m.hit);
+    } else if (m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') {
+      finishItemMode();
+    }
+    if (pointers.current.size === 0) mode.current = { t: 'idle' };
+  };
+
+  const onPointerCancel = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    const m = mode.current;
+    if (m.t === 'pending' && m.timer) clearTimeout(m.timer);
+    if (m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') finishItemMode();
+    if (pointers.current.size === 0) mode.current = { t: 'idle' };
+  };
+
+  // Mausrad / Trackpad
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      userMoved.current = true;
+      const s = useStore.getState();
+      const r = el.getBoundingClientRect();
+      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+      const isMouseWheel = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 60 && e.deltaX === 0 && Number.isInteger(e.deltaY));
+      if (e.ctrlKey || e.metaKey || isMouseWheel) {
+        const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0018) * (e.deltaMode === 1 ? 30 : 1));
+        zoomAt(p, factor);
+      } else {
+        s.setView({ ...s.view, x: s.view.x - e.deltaX, y: s.view.y - e.deltaY });
+      }
+    };
+    // Safari (macOS Trackpad) Pinch-Gesten
+    let gStart = 1;
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gStart = useStore.getState().view.scale;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      if (pointers.current.size > 0) return; // iOS: Pointer-Pinch übernimmt
+      const ge = e as Event & { scale: number; clientX: number; clientY: number };
+      const s = useStore.getState();
+      const r = el.getBoundingClientRect();
+      const p = { x: ge.clientX - r.left, y: ge.clientY - r.top };
+      zoomAt(p, clampScale(gStart * ge.scale) / s.view.scale);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('gesturestart', onGestureStart as EventListener, { passive: false } as AddEventListenerOptions);
+    el.addEventListener('gesturechange', onGestureChange as EventListener, { passive: false } as AddEventListenerOptions);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', onGestureStart as EventListener);
+      el.removeEventListener('gesturechange', onGestureChange as EventListener);
+    };
+  }, []);
+
+  // Drag & Drop aus der Bibliothek (Desktop)
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/x-wohnplaner-catalog');
+    if (!id) return;
+    const s = useStore.getState();
+    const entry = catalogById(id, s.project.customCatalog);
+    if (!entry) return;
+    s.addItem(entry, toWorld(localPoint(e)));
+  };
+
+  // Abstände
+  const distanceRays = useMemo(() => {
+    if (!sel || !prefs.showDistances || isFloorCovering(sel)) return [];
+    const segs = snapSegments(apt, items, sel.id);
+    return sideDistances(sel, segs);
+  }, [sel, prefs.showDistances, apt, items]);
+
+  const fixtureSel = selection?.kind === 'fixture' ? selection.id : undefined;
+  const roomSel = selection?.kind === 'room' ? selection.id : undefined;
+  const showHandles = !!sel && !sel.locked && tool === 'select';
+
+  return (
+    <div
+      ref={containerRef}
+      className="plan-canvas absolute inset-0 select-none"
+      style={{ touchAction: 'none', background: theme.bg, cursor: tool === 'measure' ? 'crosshair' : 'default' }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setCursor(null)}
+      onContextMenu={(e) => e.preventDefault()}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+      data-testid="plan"
+    >
+      <Stage ref={stageRef} width={viewport.w} height={viewport.h} scaleX={view.scale} scaleY={view.scale} x={view.x} y={view.y} listening={false}>
+        <Layer listening={false}>
+          <RoomsLayer apt={apt} theme={theme} selectedRoom={roomSel} />
+          {prefs.grid > 0 && <GridLayer apt={apt} spacing={prefs.grid} scale={view.scale} theme={theme} />}
+          {prefs.showSlopes && <SlopesLayer apt={apt} theme={theme} scale={view.scale} showLabels={prefs.showLabels} />}
+          <FixturesLayer fixtures={apt.fixtures} theme={theme} selectedId={fixtureSel} />
+          <WallsLayer apt={apt} theme={theme} scale={view.scale} selected={selection} />
+          <DimsLayer apt={apt} theme={theme} scale={view.scale} showDims={prefs.showDims} editable={false} />
+        </Layer>
+        <Layer listening={false}>
+          {items
+            .slice()
+            .sort((a, b) => Number(!isFloorCovering(a)) - Number(!isFloorCovering(b)) || a.z - b.z)
+            .map((it) => (
+              <ItemNode
+                key={it.id}
+                it={it}
+                theme={theme}
+                scale={view.scale}
+                severity={prefs.showChecks ? (validation.worst.get(it.id) === 'info' ? undefined : validation.worst.get(it.id)) : undefined}
+                selected={sel?.id === it.id}
+                showLabel={prefs.showLabels}
+              />
+            ))}
+        </Layer>
+        <Layer listening={false}>
+          {prefs.showLabels && <RoomLabels apt={apt} theme={theme} scale={view.scale} showDims={prefs.showDims} />}
+          {sel && <SelectionOverlay it={sel} theme={theme} scale={view.scale} showHandles={showHandles} />}
+          {distanceRays.length > 0 && !dragging && <DistanceLines rays={distanceRays} theme={theme} scale={view.scale} />}
+          {dragging && sel && prefs.showDistances && <DistanceLines rays={sideDistances(sel, segsRef.current ?? [])} theme={theme} scale={view.scale} />}
+          {guides.map((g, i) => (
+            <Line key={i} points={[g.a.x, g.a.y, g.b.x, g.b.y]} stroke={theme.snap} strokeWidth={1.5} dash={[6, 4]} strokeScaleEnabled={false} />
+          ))}
+          <MeasureLines list={measurements} pending={pendingMeasure} cursor={cursor} theme={theme} scale={view.scale} />
+        </Layer>
+      </Stage>
+    </div>
+  );
+}
+
+export function clampScale(s: number) {
+  return Math.max(0.08, Math.min(8, s));
+}
+
+export function zoomAt(p: Vec2, factor: number) {
+  const s = useStore.getState();
+  const vw = s.view;
+  const scale = clampScale(vw.scale * factor);
+  const wx = (p.x - vw.x) / vw.scale;
+  const wy = (p.y - vw.y) / vw.scale;
+  s.setView({ scale, x: p.x - wx * scale, y: p.y - wy * scale });
+}
+
+export function zoomCenter(factor: number) {
+  const { viewport } = useStore.getState();
+  zoomAt({ x: viewport.w / 2, y: viewport.h / 2 }, factor);
+}
+
+export function centerOn(p: Vec2) {
+  const s = useStore.getState();
+  const scale = Math.max(s.view.scale, 0.9);
+  s.setView({ scale, x: s.viewport.w / 2 - p.x * scale, y: s.viewport.h * 0.38 - p.y * scale });
+}

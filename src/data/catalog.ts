@@ -1,0 +1,132 @@
+import type { CatalogEntry } from '../model/types';
+
+/**
+ * Integrierte Möbelbibliothek mit realistischen Standardmaßen (cm).
+ * width = Breite (lokale x-Achse), depth = Tiefe (lokale y-Achse, Vorderseite zeigt nach +y), height = Höhe.
+ * Die Höhen sind typische Werte – sie gelten als nicht gesichert (heightSource = 'default'),
+ * bis der Nutzer ein echtes Produktmaß einträgt.
+ */
+const c = (
+  id: string,
+  name: string,
+  category: string,
+  symbol: CatalogEntry['symbol'],
+  width: number,
+  depth: number,
+  height: number,
+  color: string,
+  material: string,
+  extra: Partial<CatalogEntry> = {},
+): CatalogEntry => ({ id, name, category, symbol, width, depth, height, color, material, ...extra });
+
+export const CATALOG: CatalogEntry[] = [
+  // Sofas
+  c('sofa-2', '2-Sitzer-Sofa', 'Sofas', 'sofa', 160, 90, 85, '#8c9a8f', 'Stoff', { params: { seats: 2 } }),
+  c('sofa-3', '3-Sitzer-Sofa', 'Sofas', 'sofa', 220, 95, 85, '#7d8a99', 'Stoff', { params: { seats: 3 } }),
+  c('sofa-3-low', '3-Sitzer flach (Dachschräge)', 'Sofas', 'sofa', 210, 95, 72, '#a39486', 'Cord', { params: { seats: 3 } }),
+  c('sofa-bed', 'Schlafsofa (Gäste)', 'Sofas', 'sofa', 190, 95, 85, '#9aa3a8', 'Stoff', { params: { seats: 2, sleeper: true } }),
+  // Ecksofas
+  c('corner-260', 'Ecksofa 260 × 160', 'Ecksofas', 'cornerSofa', 260, 160, 85, '#80868f', 'Stoff', { params: { chaise: 'right', chaiseDepth: 160, seatDepth: 95 } }),
+  c('corner-280', 'Ecksofa 280 × 200', 'Ecksofas', 'cornerSofa', 280, 200, 82, '#9b8b7a', 'Stoff', { params: { chaise: 'left', chaiseDepth: 200, seatDepth: 95 } }),
+  c('corner-230-low', 'Ecksofa kompakt 230 × 150', 'Ecksofas', 'cornerSofa', 230, 150, 75, '#7f8f86', 'Stoff', { params: { chaise: 'right', chaiseDepth: 150, seatDepth: 90 } }),
+  // Sessel
+  c('armchair', 'Sessel', 'Sessel', 'armchair', 80, 85, 90, '#b08d6e', 'Stoff'),
+  c('armchair-lounge', 'Loungesessel', 'Sessel', 'armchair', 85, 90, 100, '#6f6a64', 'Leder'),
+  c('pouf', 'Pouf / Hocker', 'Sessel', 'roundTable', 50, 50, 42, '#c9b79c', 'Strick'),
+  // Betten
+  c('bed-180', 'Doppelbett 180 × 200', 'Betten', 'bed', 190, 210, 95, '#d8d2c8', 'Holz', { params: { mattressWidth: 180, mattressLength: 200, headboard: 6 } }),
+  c('bed-160', 'Doppelbett 160 × 200', 'Betten', 'bed', 170, 210, 95, '#d8d2c8', 'Holz', { params: { mattressWidth: 160, mattressLength: 200, headboard: 6 } }),
+  c('bed-140', 'Bett 140 × 200', 'Betten', 'bed', 150, 210, 90, '#d8d2c8', 'Holz', { params: { mattressWidth: 140, mattressLength: 200, headboard: 6 } }),
+  c('bed-90', 'Einzelbett 90 × 200', 'Betten', 'bed', 98, 208, 85, '#d8d2c8', 'Holz', { params: { mattressWidth: 90, mattressLength: 200, headboard: 5 } }),
+  c('bed-futon', 'Futonbett flach 180 × 200', 'Betten', 'bed', 190, 205, 40, '#c8b9a6', 'Holz', { params: { mattressWidth: 180, mattressLength: 200, headboard: 0 } }),
+  // Kleiderschränke
+  c('wardrobe-200', 'Kleiderschrank 200 × 60', 'Kleiderschränke', 'wardrobe', 200, 60, 220, '#ece8e1', 'Holzwerkstoff', { params: { doors: 4 } }),
+  c('wardrobe-150', 'Kleiderschrank 150 × 60', 'Kleiderschränke', 'wardrobe', 150, 60, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 3 } }),
+  c('wardrobe-100', 'Kleiderschrank 100 × 58', 'Kleiderschränke', 'wardrobe', 100, 58, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
+  c('wardrobe-knee', 'Kniestockschrank 120 × 50', 'Kleiderschränke', 'wardrobe', 120, 50, 90, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
+  c('wardrobe-slope', 'Schrank niedrig 200 × 60 × 140', 'Kleiderschränke', 'wardrobe', 200, 60, 140, '#ece8e1', 'Holzwerkstoff', { params: { doors: 4 } }),
+  // Kommoden
+  c('dresser-120', 'Kommode 120 × 45', 'Kommoden', 'dresser', 120, 45, 80, '#d7c6ae', 'Eiche', { params: { drawers: 3 } }),
+  c('dresser-80', 'Kommode 80 × 40', 'Kommoden', 'dresser', 80, 40, 90, '#d7c6ae', 'Eiche', { params: { drawers: 4 } }),
+  c('sideboard-180', 'Sideboard 180 × 45', 'Kommoden', 'dresser', 180, 45, 75, '#b89b7a', 'Nussbaum', { params: { drawers: 4 } }),
+  c('shoe-cabinet', 'Schuhschrank 80 × 30', 'Kommoden', 'dresser', 80, 30, 100, '#ece8e1', 'Holzwerkstoff', { params: { drawers: 2 } }),
+  // Nachttische
+  c('nightstand', 'Nachttisch 45 × 35', 'Nachttische', 'nightstand', 45, 35, 50, '#d7c6ae', 'Eiche'),
+  c('nightstand-small', 'Nachttisch schmal 35 × 30', 'Nachttische', 'nightstand', 35, 30, 45, '#d7c6ae', 'Eiche'),
+  // Schreibtische
+  c('desk-140', 'Schreibtisch 140 × 70', 'Schreibtische', 'desk', 140, 70, 75, '#e6dccd', 'Eiche', { params: { monitor: true } }),
+  c('desk-160', 'Schreibtisch 160 × 80 (höhenverstellbar)', 'Schreibtische', 'desk', 160, 80, 75, '#e8e8e6', 'Melamin', { params: { monitor: true } }),
+  c('desk-120', 'Schreibtisch 120 × 60', 'Schreibtische', 'desk', 120, 60, 75, '#e6dccd', 'Eiche', { params: { monitor: false } }),
+  c('desk-gaming', 'Gaming-Tisch 180 × 80', 'Schreibtische', 'desk', 180, 80, 75, '#3b3f45', 'Stahl/Holz', { params: { monitor: true, dual: true } }),
+  // Bürostühle
+  c('office-chair', 'Bürostuhl', 'Bürostühle', 'officeChair', 65, 65, 120, '#3c4047', 'Netzstoff'),
+  c('gaming-chair', 'Gaming-Stuhl', 'Bürostühle', 'officeChair', 70, 70, 135, '#2d2f33', 'Kunstleder'),
+  // Fernseher
+  c('tv-55', 'Fernseher 55″', 'Fernseher', 'tv', 123, 25, 77, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
+  c('tv-65', 'Fernseher 65″', 'Fernseher', 'tv', 145, 27, 90, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
+  c('tv-48', 'Fernseher 48″', 'Fernseher', 'tv', 107, 23, 68, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
+  c('projector-screen', 'Beamer-Leinwand 200 cm', 'Fernseher', 'tv', 210, 10, 10, '#d8d8d8', 'Gewebe', { z: 190, params: { stand: false } }),
+  // TV-Lowboards
+  c('lowboard-160', 'TV-Lowboard 160 × 40', 'TV-Lowboards', 'lowboard', 160, 40, 50, '#c2a888', 'Eiche', { params: { doors: 3 } }),
+  c('lowboard-200', 'TV-Lowboard 200 × 42', 'TV-Lowboards', 'lowboard', 200, 42, 45, '#3e3a36', 'Nussbaum dunkel', { params: { doors: 4 } }),
+  c('lowboard-120', 'TV-Lowboard 120 × 38', 'TV-Lowboards', 'lowboard', 120, 38, 48, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
+  // Esstische
+  c('dining-120', 'Esstisch 120 × 80', 'Esstische', 'diningTable', 120, 80, 75, '#d6c2a3', 'Eiche', { params: { chairs: 0 } }),
+  c('dining-160', 'Esstisch 160 × 90', 'Esstische', 'diningTable', 160, 90, 75, '#c8ae8a', 'Eiche', { params: { chairs: 0 } }),
+  c('dining-round-100', 'Esstisch rund Ø 100', 'Esstische', 'roundTable', 100, 100, 75, '#d6c2a3', 'Eiche'),
+  c('bistro-70', 'Bistrotisch 70 × 70', 'Esstische', 'diningTable', 70, 70, 75, '#e8e4dc', 'Holz', { params: { chairs: 0 } }),
+  c('coffee-table', 'Couchtisch 110 × 60', 'Esstische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
+  c('coffee-round', 'Couchtisch rund Ø 80', 'Esstische', 'roundTable', 80, 80, 40, '#cdb594', 'Eiche'),
+  // Stühle
+  c('chair', 'Stuhl', 'Stühle', 'chair', 45, 52, 82, '#9c8b75', 'Holz'),
+  c('chair-upholstered', 'Polsterstuhl', 'Stühle', 'chair', 50, 56, 85, '#8b9490', 'Stoff'),
+  c('stool', 'Hocker', 'Stühle', 'roundTable', 38, 38, 45, '#9c8b75', 'Holz'),
+  // Regale
+  c('shelf-kallax-4x4', 'Regal 147 × 39 (4 × 4)', 'Regale', 'shelf', 147, 39, 147, '#f1efea', 'Holzwerkstoff', { params: { columns: 4 } }),
+  c('shelf-kallax-2x4', 'Regal 77 × 39 (2 × 4)', 'Regale', 'shelf', 77, 39, 147, '#f1efea', 'Holzwerkstoff', { params: { columns: 2 } }),
+  c('shelf-low', 'Regal niedrig 147 × 39 × 77', 'Regale', 'shelf', 147, 39, 77, '#f1efea', 'Holzwerkstoff', { params: { columns: 4 } }),
+  c('bookcase', 'Bücherregal 80 × 28 × 202', 'Regale', 'shelf', 80, 28, 202, '#e9e2d6', 'Holz', { params: { columns: 2 } }),
+  c('wall-shelf', 'Wandregal 100 × 25 (hängend)', 'Regale', 'shelf', 100, 25, 30, '#d6c2a3', 'Eiche', { z: 140, params: { columns: 1 } }),
+  // Teppiche
+  c('rug-200x300', 'Teppich 200 × 300', 'Teppiche', 'rug', 300, 200, 1, '#d9cfc0', 'Wolle'),
+  c('rug-160x230', 'Teppich 160 × 230', 'Teppiche', 'rug', 230, 160, 1, '#cfd6d1', 'Wolle'),
+  c('rug-runner', 'Läufer 80 × 250', 'Teppiche', 'rug', 250, 80, 1, '#c9b8a5', 'Baumwolle'),
+  c('rug-round', 'Teppich rund Ø 160', 'Teppiche', 'roundRug', 160, 160, 1, '#d8cbb8', 'Jute'),
+  // Pflanzen
+  c('plant-large', 'Zimmerpflanze groß', 'Pflanzen', 'plant', 60, 60, 160, '#5f8f63', 'Pflanze'),
+  c('plant-medium', 'Zimmerpflanze mittel', 'Pflanzen', 'plant', 40, 40, 90, '#6a9a6e', 'Pflanze'),
+  c('plant-small', 'Pflanze klein', 'Pflanzen', 'plant', 25, 25, 40, '#76a679', 'Pflanze'),
+  // Lampen
+  c('floor-lamp', 'Stehlampe', 'Lampen', 'floorLamp', 35, 35, 160, '#e2c78a', 'Metall'),
+  c('arc-lamp', 'Bogenlampe', 'Lampen', 'floorLamp', 40, 40, 200, '#c9c9c9', 'Metall'),
+  c('reading-lamp', 'Leselampe', 'Lampen', 'floorLamp', 28, 28, 140, '#2f3236', 'Metall'),
+  // Balkonmöbel
+  c('balcony-table', 'Balkontisch 70 × 70', 'Balkonmöbel', 'balconyTable', 70, 70, 74, '#9aa4ab', 'Metall'),
+  c('balcony-chair', 'Balkonstuhl', 'Balkonmöbel', 'chair', 48, 55, 85, '#9aa4ab', 'Metall'),
+  c('balcony-bench', 'Balkonbank 120 × 50', 'Balkonmöbel', 'sofa', 120, 55, 80, '#b39b7d', 'Akazie', { params: { seats: 2 } }),
+  c('lounger', 'Liege 190 × 65', 'Balkonmöbel', 'lounger', 65, 190, 35, '#c4b59f', 'Akazie'),
+  c('planter', 'Pflanzkasten 80 × 30', 'Balkonmöbel', 'shelf', 80, 30, 60, '#7a8a6b', 'Kunststoff', { params: { columns: 1 } }),
+  // Kratzbäume
+  c('cat-tree-large', 'Kratzbaum groß', 'Kratzbäume', 'catTree', 60, 50, 170, '#c7b199', 'Sisal/Plüsch'),
+  c('cat-tree-small', 'Kratzbaum klein', 'Kratzbäume', 'catTree', 45, 45, 90, '#c7b199', 'Sisal/Plüsch'),
+  c('cat-tree-ceiling', 'Kratzbaum deckenhoch', 'Kratzbäume', 'catTree', 50, 50, 245, '#b9a184', 'Sisal/Plüsch'),
+  // Katzenmöbel
+  c('litter-box', 'Katzenklo (Haube)', 'Katzenmöbel', 'litterBox', 55, 45, 45, '#b7c3c0', 'Kunststoff'),
+  c('litter-cabinet', 'Katzenklo-Schrank', 'Katzenmöbel', 'dresser', 90, 50, 70, '#ece8e1', 'Holzwerkstoff', { params: { drawers: 1 } }),
+  c('cat-bed', 'Katzenbett', 'Katzenmöbel', 'catBed', 50, 50, 15, '#d7c0a8', 'Filz'),
+  c('cat-shelf', 'Katzen-Wandpfad (Stufe)', 'Katzenmöbel', 'catShelf', 40, 25, 3, '#c49a6c', 'Holz', { z: 120 }),
+  c('cat-feeding', 'Futterstation', 'Katzenmöbel', 'box', 45, 30, 12, '#cfd8d4', 'Keramik'),
+  // Musikstudio
+  c('studio-desk', 'Studiotisch 160 × 80', 'Musikstudio', 'studioDesk', 160, 80, 85, '#3a3c40', 'Holz/Stahl'),
+  c('keyboard-88', 'Keyboard / E-Piano 88', 'Musikstudio', 'keyboard', 135, 35, 80, '#202124', 'Kunststoff'),
+  c('keyboard-61', 'Masterkeyboard 61', 'Musikstudio', 'keyboard', 100, 30, 80, '#202124', 'Kunststoff', { params: { keys: 61 } }),
+  c('monitor-speaker', 'Studiomonitor (Ständer)', 'Musikstudio', 'speaker', 25, 30, 130, '#24262a', 'Holz'),
+  c('guitar-stand', 'Gitarre mit Ständer', 'Musikstudio', 'guitar', 40, 45, 105, '#a0522d', 'Holz'),
+  c('rack-19', '19″-Rack 55 × 50', 'Musikstudio', 'box', 55, 50, 90, '#2a2c30', 'Metall'),
+  c('edrums', 'E-Drum-Set', 'Musikstudio', 'box', 140, 120, 130, '#3c3f45', 'Metall'),
+  c('vocal-booth', 'Mikrofonständer + Reflexionsfilter', 'Musikstudio', 'floorLamp', 60, 60, 170, '#55595f', 'Metall'),
+];
+
+export function catalogById(id: string, custom: CatalogEntry[] = []): CatalogEntry | undefined {
+  return CATALOG.find((e) => e.id === id) ?? custom.find((e) => e.id === id);
+}
