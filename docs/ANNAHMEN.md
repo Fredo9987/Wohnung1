@@ -34,14 +34,14 @@ Die Konsistenz dieser Ketten und ihre Übereinstimmung mit der Geometrie werden 
 
 | Raum | Breite | Tiefe | Fläche |
 |---|---|---|---|
-| Schlafzimmer | **2,56** (pessimistisch rechteckig; Plan zeigt Gaube 0,40 breiter) | 3,55 (2,20 + 1,35 mit Schräge) | 9,09 m² |
-| Arbeitszimmer | **2,50** (pessimistisch rechteckig; Plan zeigt Gaube 0,70 breiter) | 3,70 (1,90 + 1,80 mit Schräge) | 9,25 m² |
+| Schlafzimmer | 2,96 (Gaube) / 2,56 (Giebelteil) – **Versprung laut Originalplan** | 3,55 (2,20 + 1,35) | 9,97 m² |
+| Arbeitszimmer | 3,20 (Gaube) / 2,50 (Giebelteil) – **Versprung laut Originalplan** | 3,70 (1,78 + 1,92) | 10,50 m² |
 | Küche | 2,44 oben / 1,97 | 2,33 | 4,92 m² |
 | Bad | 2,31 | 1,24 | 2,86 m² |
 | WC | 1,57 | 0,80 | 1,26 m² |
 | Flur | 1,77 (oben) | ≈ 3,5 | 7,35 m² |
 
-Grundfläche ohne Balkon ≈ 48,6 m² (pessimistisch); die App berechnet zusätzlich die Wohnfläche nach WoFlV unter den Schrägen.
+Grundfläche ohne Balkon ≈ 50,8 m²; die App berechnet zusätzlich die Wohnfläche nach WoFlV unter den Schrägen.
 
 ## Dachschrägen
 
@@ -68,7 +68,7 @@ Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb de
 ## Nachmessen (Priorität)
 
 1. Balkontür-Anlage: Plan 1,51 vs. Foto ≈ 1,76 (aktuell 1,76 = 0,82 fest + 0,94 Flügel).
-1. Sind Schlaf-/Arbeitszimmer rechteckig oder mit Gauben-Versprung (0,40 / 0,70 m)?
+1. Versprung in Schlaf-/Arbeitszimmer (laut Plan 0,40 / 0,70 m, bei y 12,15 / 11,58): Lage der Ecke nachmessen (± 10 cm).
 1. Heizkörper: genaue Maße im Wohnzimmer, weitere Heizkörper in allen Räumen.
 2. Wohnzimmer: Ecke → Flurtür 2,32 (± 5 cm).
 3. Kniestockhöhe und Schrägentiefe in Schlafzimmer, Arbeitszimmer und Bad.

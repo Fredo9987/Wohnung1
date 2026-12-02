@@ -85,8 +85,8 @@ describe('Wohnungsgeometrie (apartment.json)', () => {
   it('abgeleitete Raummaße entsprechen der Pixelmessung', () => {
     const area = (id: string) => Math.round(polygonArea(apt.rooms.find((r) => r.id === id)!.polygon) / 100) / 100;
     expect(area('wohnen')).toBeCloseTo(13.91, 2);
-    expect(area('schlafen')).toBeCloseTo(2.56 * 3.55, 2); // pessimistisch rechteckig
-    expect(area('buero')).toBeCloseTo(2.5 * 3.7, 2);
+    expect(area('schlafen')).toBeCloseTo(2.96 * 2.2 + 2.56 * 1.35, 2); // Versprung laut Originalplan
+    expect(area('buero')).toBeCloseTo(3.2 * 1.78 + 2.5 * 1.92, 2);
     expect(area('kueche')).toBeCloseTo(4.92, 1);
   });
 

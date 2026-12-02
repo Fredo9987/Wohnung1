@@ -1,6 +1,7 @@
 """Erzeugt src/data/apartment.json aus der Geometrie des Grundriss-Projekts (gen.py, Meter -> cm).
 Aufruf: python3 scripts/convert_grundriss.py src/data/apartment.json
-Hinweis: Danach wurde im Flur-Polygon der Zwischenpunkt (410, 962) ergänzt und zwei Notizen (Schlafen/Büro, Heizkörper) angehängt."""
+Hinweis: Danach wurde im Flur-Polygon der Zwischenpunkt (410, 962) ergänzt und zwei Notizen (Schlafen/Büro, Heizkörper) angehängt.
+Schlaf-/Arbeitszimmer mit Versprung wie im Originalplan (Gaube 0,40 bzw. 0,70 m vor der Kniestockwand)."""
 import json, sys
 P, E = 'plan', 'estimated'
 # Wandrechtecke (x1,y1,x2,y2) in m, Art, Höhe(cm), Quelle, Notiz
@@ -17,8 +18,8 @@ W = [
  ('w-schacht', (3.44,7.45,3.71,8.15),'interior',232,E,'Schacht'),
  ('w-kueche-flur-o', (2.97,8.15,3.84,8.27),'interior',232,E,'Wand Küche / Flur (Versatz)'),
  ('w-kueche-flur', (2.97,8.15,3.09,9.78),'interior',232,E,'Wand Küche / Flur'),
- ('w-gaube-li', (0.76,7.36,1.00,9.95),'exterior',232,E,'Gaubenwand links (Küche)'),
- ('w-schlafen-aussen', (1.16,9.95,1.40,12.15),'exterior',232,E,'Außenwand Schlafen (pessimistisch: Flucht Kniestock)'),
+ ('w-gaube-li', (0.76,7.36,1.00,12.27),'exterior',232,E,'Gaubenwand links (Küche, Schlafen) – laut Originalplan'),
+ ('w-schlafen-gaubenende', (0.76,12.15,1.40,12.27),'exterior',232,E,'Versprung Schlafen (Gaubenende)'),
  ('w-kueche-schlafen', (0.76,9.78,3.96,9.95),'interior',232,E,'Wand Küche / Schlafen (inkl. Türöffnung)'),
  ('w-trenn-o', (3.96,9.62,4.10,9.95),'interior',232,E,'Trennwand (Stirn zum Flur)'),
  ('w-trenn', (3.96,9.95,4.10,13.50),'interior',232,E,'Trennwand Schlafen / Büro'),
@@ -26,8 +27,8 @@ W = [
  ('w-kniestock-schlafen', (1.30,12.15,1.40,13.50),'exterior',50,E,'Kniestock Schlafen'),
  ('w-giebel', (1.30,13.50,6.70,13.80),'exterior',232,P,'Giebelwand (Nord)'),
  ('w-kniestock-buero', (6.60,11.58,6.70,13.50),'exterior',50,E,'Kniestock Büro'),
- ('w-buero-aussen', (6.60,9.80,6.84,11.58),'exterior',232,E,'Außenwand Büro (pessimistisch: Flucht Kniestock)'),
- ('w-gaube-re', (7.30,6.00,7.54,9.80),'exterior',232,E,'Gaubenwand rechts (Treppe, WC)'),
+ ('w-buero-gaubenende', (6.60,11.58,7.54,11.70),'exterior',232,E,'Versprung Büro (Gaubenende)'),
+ ('w-gaube-re', (7.30,6.00,7.54,11.70),'exterior',232,E,'Gaubenwand rechts (Treppe, WC, Büro) – laut Originalplan'),
  ('w-flur-treppe', (5.61,6.12,5.73,9.62),'interior',232,E,'Wand Flur / Treppenhaus / WC'),
  ('w-podest-wc', (5.73,8.74,7.30,8.82),'interior',232,E,'Wand Podest / WC'),
  ('w-schacht-aussen', (2.30,1.05,2.56,2.00),'exterior',232,E,'Schacht außen am Balkon'),
@@ -68,10 +69,10 @@ O = [
  op('o-wc-tuer','w-flur-treppe','door',5.61,8.95,5.73,9.57,201,0,-1,'end',['flur','wc']),
  op('o-eingang','w-flur-treppe','entranceDoor',5.61,7.98,5.73,8.74,201,0,1,'start',['treppenhaus','flur']),
  op('o-kueche-fenster','w-gaube-li','window',0.76,7.60,1.00,8.50,113.5,100,-1,'start',['kueche']),
- op('o-schlafen-fenster','w-schlafen-aussen','window',1.16,11.00,1.40,11.95,123.5,90,-1,'start',['schlafen']),
+ op('o-schlafen-fenster','w-gaube-li','window',0.76,11.00,1.00,11.95,123.5,90,-1,'start',['schlafen']),
  op('o-schlafen-giebel','w-giebel','window',2.65,13.50,3.70,13.80,123.5,90,-1,'start',['schlafen']),
  op('o-buero-giebel','w-giebel','window',4.20,13.50,5.25,13.80,123.5,90,-1,'start',['buero']),
- op('o-buero-fenster','w-buero-aussen','window',6.60,10.20,6.84,11.40,123.5,90,1,'start',['buero']),
+ op('o-buero-fenster','w-gaube-re','window',7.30,10.20,7.54,11.40,123.5,90,1,'start',['buero']),
  op('o-wc-fenster','w-gaube-re','window',7.30,8.98,7.54,9.46,60,120,1,'start',['wc']),
  op('o-bad-dachfenster','w-kniestock-bad','roofWindow',1.30,6.35,1.40,7.05,132,98,-1,'start',['bad'],E,'Dachfenster in der Schräge (Projektion x 1,62–2,22)'),
 ]
@@ -86,8 +87,8 @@ rooms = [
  R('kueche','Küche','kitchen',[(1.00,7.45),(3.44,7.45),(3.44,8.15),(2.97,8.15),(2.97,9.78),(1.00,9.78)],E),
  R('flur','Flur','hall',[(3.84,6.12),(5.61,6.12),(5.61,9.62),(3.96,9.62),(3.96,9.78),(3.09,9.78),(3.09,8.27),(3.84,8.27)],E),
  R('wc','WC','wc',[(5.73,8.82),(7.30,8.82),(7.30,9.62),(5.73,9.62)],E),
- R('schlafen','Schlafzimmer','bedroom',[(1.40,9.95),(3.96,9.95),(3.96,13.50),(1.40,13.50),(1.40,12.15)],E,232,True,'Zimmer 2; pessimistisch rechteckig 2,56 × 3,55 (Plan: Gaube 0,40 breiter – nachmessen)'),
- R('buero','Arbeitszimmer','office',[(4.10,9.80),(6.60,9.80),(6.60,11.58),(6.60,13.50),(4.10,13.50),(4.10,9.95)],E,232,True,'Zimmer 1; pessimistisch rechteckig 2,50 × 3,70 (Plan: Gaube 0,70 breiter – nachmessen)'),
+ R('schlafen','Schlafzimmer','bedroom',[(1.00,9.95),(3.96,9.95),(3.96,13.50),(1.40,13.50),(1.40,12.15),(1.00,12.15)],E,232,True,'Zimmer 2; laut Originalplan mit Versprung: Gaube 2,96 breit (2,20 tief), Schrägenteil 2,56 breit (1,35 tief)'),
+ R('buero','Arbeitszimmer','office',[(4.10,9.80),(7.30,9.80),(7.30,11.58),(6.60,11.58),(6.60,13.50),(4.10,13.50),(4.10,9.95)],E,232,True,'Zimmer 1; laut Originalplan mit Versprung: Gaube 3,20 breit (1,78 tief), Schrägenteil 2,50 breit (1,92 tief)'),
  R('treppenhaus','Treppenhaus / Eingang','stairwell',[(5.73,6.12),(7.30,6.12),(7.30,8.74),(5.73,8.74)],E,232,False,'Gewendelte Treppe, Gemeinschaftsfläche'),
 ]
 def S(sid,name,rids,a,b,side,knee,extent,src,note):
@@ -98,7 +99,7 @@ slopes = [
  S('s-wohnen','Dachschräge Wohnzimmer (links, hinter der Couch)',['wohnen'],(2.10,2.24),(2.10,6.00),-1,148,59,E,'Kniestock ≈ 1,48 m, volle Höhe 0,59 m vor der Wand (≈ 55°) – aus Fotos und Normmaßen'),
  S('s-bad','Dachschräge Bad',['bad'],(1.40,6.12),(1.40,7.36),-1,50,90,E,'Kniestock ≈ 0,50 angenommen – nachmessen'),
  S('s-schlafen','Dachschräge Schlafzimmer (Giebelseite außen)',['schlafen'],(1.40,12.15),(1.40,13.50),-1,50,100,E,'Kniestock ≈ 0,50 m, volle Höhe pessimistisch erst nach 1,00 m – aus Fotos geschätzt'),
- S('s-buero','Dachschräge Arbeitszimmer (Giebelseite außen)',['buero'],(6.60,11.70),(6.60,13.50),1,50,100,E,'Kniestock ≈ 0,50 m, volle Höhe pessimistisch erst nach 1,00 m – aus Fotos geschätzt'),
+ S('s-buero','Dachschräge Arbeitszimmer (Giebelseite außen)',['buero'],(6.60,11.58),(6.60,13.50),1,50,100,E,'Kniestock ≈ 0,50 m, volle Höhe pessimistisch erst nach 1,00 m – aus Fotos geschätzt'),
 ]
 def F(fid,name,sym,x1,y1,x2,y2,h,rot,room,z=0,solid=True,color='#e9e6df',mat='Einbau'):
     w,d = (x2-x1,y2-y1) if rot in (0,180) else (y2-y1,x2-x1)
@@ -120,7 +121,7 @@ dims = [
  dict(id='d-rechts',axis='y',pos=855,values=[0,100,200,224,600,1400],source=P,note='Originalplan: 1,00 | 1,00 | 0,24 | 3,76 | 8,00'),
  dict(id='d-unten',axis='x',pos=1440,values=[0,130,140,660,670,800],source=P,note='Originalplan: 1,30 | 0,10 | 5,20 | 0,10 | 1,30'),
  dict(id='d-links',axis='y',pos=40,values=[612,736,745,978,995,1350],source=E,note='Bad 1,24 | Küche 2,33 | Schlafen 3,55 (abgeleitet)'),
- dict(id='d-mitte',axis='x',pos=1395,values=[140,396,410,660],source=E,note='Schlafen 2,56 | Büro 2,50 (pessimistisch rechteckig)'),
+ dict(id='d-mitte',axis='x',pos=1395,values=[100,396,410,730],source=E,note='Gaube: Schlafen 2,96 | Büro 3,20 (Originalplan)'),
 ]
 apt = dict(schema='wohnplaner.apartment',version=2,name='Dachgeschosswohnung Stuttgart-Rohr',unit='cm',northDeg=161,
  notes=[

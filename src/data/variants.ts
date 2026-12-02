@@ -37,17 +37,17 @@ const balconyCafe: Spec[] = [
   ['plant-small', 555, 25, 0],
 ];
 const hall: Spec[] = [['hall-wardrobe', 541, 730, 90, { name: 'Garderobenschrank' }]];
-// Schlafzimmer innen x 140–396, y 995–1350 (pessimistisch rechteckig); Schräge ab y 1215 an x = 140.
+// Schlafzimmer: Gaube x 100–396 (y 995–1215), Giebelteil x 140–396 (y 1215–1350) mit Schräge an x = 140.
 const bedroom: Spec[] = [
   ['bed-160-slim', 293, 1213, 90, { name: 'Bett 160 × 200' }],
   ['nightstand', 376, 1317.5, 90, { name: 'Nachttisch (Giebelseite)' }],
   ['nightstand-small', 381, 1113.5, 90, { name: 'Nachttisch (Türseite)' }],
-  ['wardrobe-100', 195, 1024, 0, { name: 'Kleiderschrank 100' }],
+  ['wardrobe-100', 150, 1024, 0, { name: 'Kleiderschrank 100' }],
 ];
-// Arbeitszimmer innen x 410–660, y 980–1350; Schräge ab y 1170 an x = 660.
+// Arbeitszimmer: Gaube x 410–730 (y 980–1158), Giebelteil x 410–660 (y 1158–1350) mit Schräge an x = 660.
 const officeDesks: Spec[] = [
-  ['desk-140', 625, 1075, 90, { name: 'Schreibtisch am Fenster' }],
-  ['office-chair', 555, 1075, 90],
+  ['desk-140', 695, 1075, 90, { name: 'Schreibtisch am Gaubenfenster' }],
+  ['office-chair', 625, 1075, 90],
   ['desk-120', 475, 1315, 180, { name: 'Schreibtisch am Giebelfenster', depth: 70 }],
   ['office-chair', 475, 1245, 0],
 ];
@@ -91,9 +91,9 @@ export function presetLayouts(): Layout[] {
       ['balcony-chair', 490, 80, 90],
       ['bed-160-slim', 293, 1213, 90, { name: 'Bett 160 × 200' }],
       ['nightstand-small', 381, 1317.5, 90],
-      ['wardrobe-80', 185, 1024, 0, { name: 'Kleiderschrank 80' }],
-      ['desk-160', 620, 1075, 90, { name: 'Schreibtisch 160 am Fenster' }],
-      ['office-chair', 545, 1075, 90],
+      ['wardrobe-80', 140, 1024, 0, { name: 'Kleiderschrank 80' }],
+      ['desk-160', 690, 1075, 90, { name: 'Schreibtisch 160 am Gaubenfenster' }],
+      ['office-chair', 615, 1075, 90],
       ['shelf-low', 429.5, 1140, 270, { name: 'Regal niedrig' }],
       ...hall,
     ]),
@@ -106,8 +106,8 @@ export function presetLayouts(): Layout[] {
       ['lounger', 380, 42.5, 90, { name: 'Sonnenliege' }],
       ['plant-medium', 555, 30, 0],
       ...bedroom,
-      ['desk-160', 620, 1075, 90, { name: 'Gaming-/Arbeitstisch 160 × 80' }],
-      ['gaming-chair', 545, 1075, 90],
+      ['desk-160', 690, 1075, 90, { name: 'Gaming-/Arbeitstisch 160 × 80' }],
+      ['gaming-chair', 615, 1075, 90],
       ['studio-desk', 495, 1310, 180, { name: 'Studiotisch', width: 150 }],
       ['office-chair', 495, 1240, 0, { name: 'Studiostuhl' }],
       ['keyboard-88', 427.5, 1130, 270, { name: 'Keyboard 88' }],

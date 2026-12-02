@@ -9,7 +9,7 @@
     "Beschriftete Originalmaße (Quelle „Grundriss“): Hauptteil 8,00 × 8,00; 1,30 | 0,10 | 5,20 | 0,10 | 1,30; Wohnen 3,70 × 3,76; Wände 0,30 / 0,24; Balkon 3,00 × 2,00.",
     "Alle übrigen Maße per Pixelmessung (± 5–10 cm) oder aus Fotos/Normmaßen – als „geschätzt“ markiert.",
     "Koordinaten in cm: x nach rechts, y nach unten (Plan-oben = Süden), z nach oben. x = 0: linke Traufe des Hauptteils, y = 0: Außenkante Balkon.",
-    "Schlaf- und Arbeitszimmer pessimistisch rechteckig (Außenwand in Flucht der Kniestockwand); Schrägen dort Kniestock 0,50, volle Höhe nach 1,00 m.",
+    "Schlaf- und Arbeitszimmer wie im bemaßten Originalplan mit Versprung: Gaube 0,40 bzw. 0,70 m vor der Kniestockwand. Schrägen nur im Giebelteil: Kniestock ≈ 0,50 m, volle Höhe pessimistisch nach 1,00 m.",
     "Heizkörper Wohnzimmer unter dem Fenster angenommen: 2,00 × 0,20 × 0,75 m, Unterkante 0,10 m – davor ≥ 15 cm frei lassen."
   ],
   "walls": [
@@ -213,29 +213,29 @@
       },
       "b": {
         "x": 88.0,
-        "y": 983.0
+        "y": 1215.0
       },
       "thickness": 24.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Gaubenwand links (Küche)"
+      "note": "Gaubenwand links (Küche, Schlafen) – laut Originalplan"
     },
     {
-      "id": "w-schlafen-aussen",
+      "id": "w-schlafen-gaubenende",
       "a": {
-        "x": 128.0,
-        "y": 1007.0
+        "x": 82.0,
+        "y": 1221.0
       },
       "b": {
-        "x": 128.0,
-        "y": 1203.0
+        "x": 134.0,
+        "y": 1221.0
       },
-      "thickness": 24.0,
+      "thickness": 12.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Außenwand Schlafen (pessimistisch: Flucht Kniestock)"
+      "note": "Versprung Schlafen (Gaubenende)"
     },
     {
       "id": "w-kueche-schlafen",
@@ -350,20 +350,20 @@
       "note": "Kniestock Büro"
     },
     {
-      "id": "w-buero-aussen",
+      "id": "w-buero-gaubenende",
       "a": {
-        "x": 672.0,
-        "y": 992.0
+        "x": 666.0,
+        "y": 1164.0
       },
       "b": {
-        "x": 672.0,
-        "y": 1146.0
+        "x": 748.0,
+        "y": 1164.0
       },
-      "thickness": 24.0,
+      "thickness": 12.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Außenwand Büro (pessimistisch: Flucht Kniestock)"
+      "note": "Versprung Büro (Gaubenende)"
     },
     {
       "id": "w-gaube-re",
@@ -373,13 +373,13 @@
       },
       "b": {
         "x": 742.0,
-        "y": 968.0
+        "y": 1158.0
       },
       "thickness": 24.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Gaubenwand rechts (Treppe, WC)"
+      "note": "Gaubenwand rechts (Treppe, WC, Büro) – laut Originalplan"
     },
     {
       "id": "w-flur-treppe",
@@ -658,9 +658,9 @@
     },
     {
       "id": "o-schlafen-fenster",
-      "wallId": "w-schlafen-aussen",
+      "wallId": "w-gaube-li",
       "kind": "window",
-      "offset": 140.5,
+      "offset": 399.5,
       "width": 95.0,
       "height": 123.5,
       "sill": 90,
@@ -703,9 +703,9 @@
     },
     {
       "id": "o-buero-fenster",
-      "wallId": "w-buero-aussen",
+      "wallId": "w-gaube-re",
       "kind": "window",
-      "offset": 88.0,
+      "offset": 468.0,
       "width": 120.0,
       "height": 123.5,
       "sill": 90,
@@ -955,7 +955,7 @@
       "type": "bedroom",
       "polygon": [
         {
-          "x": 140.0,
+          "x": 100.0,
           "y": 995.0
         },
         {
@@ -973,13 +973,17 @@
         {
           "x": 140.0,
           "y": 1215.0
+        },
+        {
+          "x": 100.0,
+          "y": 1215.0
         }
       ],
       "floorZ": 0,
       "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated",
-      "note": "Zimmer 2; pessimistisch rechteckig 2,56 × 3,55 (Plan: Gaube 0,40 breiter – nachmessen)"
+      "note": "Zimmer 2; laut Originalplan mit Versprung: Gaube 2,96 breit (2,20 tief), Schrägenteil 2,56 breit (1,35 tief)"
     },
     {
       "id": "buero",
@@ -991,8 +995,12 @@
           "y": 980.0
         },
         {
-          "x": 660.0,
+          "x": 730.0,
           "y": 980.0
+        },
+        {
+          "x": 730.0,
+          "y": 1158.0
         },
         {
           "x": 660.0,
@@ -1015,7 +1023,7 @@
       "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated",
-      "note": "Zimmer 1; pessimistisch rechteckig 2,50 × 3,70 (Plan: Gaube 0,70 breiter – nachmessen)"
+      "note": "Zimmer 1; laut Originalplan mit Versprung: Gaube 3,20 breit (1,78 tief), Schrägenteil 2,50 breit (1,92 tief)"
     },
     {
       "id": "treppenhaus",
@@ -1128,7 +1136,7 @@
       "line": {
         "a": {
           "x": 660.0,
-          "y": 1170.0
+          "y": 1158.0
         },
         "b": {
           "x": 660.0,
@@ -1380,13 +1388,13 @@
       "axis": "x",
       "pos": 1395,
       "values": [
-        140,
+        100,
         396,
         410,
-        660
+        730
       ],
       "source": "estimated",
-      "note": "Schlafen 2,56 | Büro 2,50 (pessimistisch rechteckig)"
+      "note": "Gaube: Schlafen 2,96 | Büro 3,20 (Originalplan)"
     }
   ]
 }
