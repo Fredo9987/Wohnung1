@@ -8,6 +8,7 @@ import { cx } from './components';
 import { roomAt } from '../checks/validate';
 import { labelPoint } from '../render/planData';
 import { useTheme } from './useTheme';
+import { CATEGORY_EMOJI } from './AppExtras';
 
 /** Einfügepunkt: Bildmitte, falls in einem möblierbaren Raum, sonst Mitte des nächsten Raums. */
 export function spawnPoint() {
@@ -39,6 +40,7 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
   const setSheet = useStore((s) => s.setSheet);
   const deleteCustom = useStore((s) => s.deleteCustomEntry);
   const theme = useTheme();
+  const skin = useStore((s) => s.skin);
   const all = useMemo(() => [...CATALOG, ...custom.map((c) => ({ ...c, category: c.category || 'Eigene Möbel' }))], [custom]);
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -75,13 +77,17 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
         </Chip>
         {CATEGORIES.map((c) => (
           <Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}>
+            {skin === 'app' && <span className="mr-1">{CATEGORY_EMOJI[c]}</span>}
             {c}
           </Chip>
         ))}
       </div>
       {grouped.map(([c, list]) => (
         <div key={c}>
-          <div className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">{c}</div>
+          <div className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            {skin === 'app' && <span className="mr-1">{CATEGORY_EMOJI[c]}</span>}
+            {c}
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
             {list.map((e) => (
               <div
@@ -92,7 +98,7 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
                 onDragStart={(ev) => ev.dataTransfer.setData('text/x-wohnplaner-catalog', e.id)}
                 onClick={() => pick(e)}
                 onKeyDown={(ev) => ev.key === 'Enter' && pick(e)}
-                className="group relative flex cursor-pointer flex-col items-center rounded-2xl border border-black/5 bg-white p-2 text-center transition hover:border-accent/40 hover:shadow-sm active:scale-[0.97] dark:border-white/10 dark:bg-neutral-800"
+                className={cx('spring group relative flex cursor-pointer flex-col items-center border bg-white p-2 text-center hover:border-accent/40 hover:shadow-sm dark:bg-neutral-800', skin === 'app' ? 'rounded-[22px] border-transparent shadow-[0_4px_14px_rgba(80,60,140,0.08)] dark:bg-[#2a2738]' : 'rounded-md border-black/10 dark:border-white/10')}
               >
                 <div className="flex h-16 w-full items-center justify-center">
                   <SymbolThumb symbol={e.symbol} width={e.width} depth={e.depth} color={e.color} dark={theme.dark} params={e.params} size={60} />
@@ -130,7 +136,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className={cx('h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition', active ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-neutral-700 dark:bg-white/10 dark:text-neutral-200')}
+      className={cx('spring h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium', active ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-neutral-700 dark:bg-white/10 dark:text-neutral-200')}
     >
       {children}
     </button>

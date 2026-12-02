@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Akzentfarben je Oberfläche */
+:root {
+  --accent: 29 111 224;
+  --accent-soft: 225 236 252;
+  --accent-dark: 110 168 255;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-skin='app'] {
+  --accent: 139 124 246;
+  --accent-soft: 236 232 255;
+  --accent-dark: 168 155 255;
+}
+
 html,
 body,
 #root {
@@ -41,4 +54,62 @@ select {
 
 button {
   -webkit-tap-highlight-color: transparent;
+}
+
+html[data-skin='app'] body {
+  background: #fbf7f4;
+  font-family: 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;
+}
+html.dark[data-skin='app'] body {
+  background: #1b1925;
+}
+
+/* Federnde Animationen */
+.spring {
+  transition: transform 420ms var(--spring), opacity 200ms ease, background-color 200ms ease;
+}
+.spring:active {
+  transform: scale(0.92);
+}
+@keyframes pop-in {
+  0% { transform: translate(-50%, 6px) scale(0.6); opacity: 0; }
+  60% { transform: translate(-50%, -2px) scale(1.06); opacity: 1; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: translate(-50%, 0) rotate(0); }
+  25% { transform: translate(-50%, 0) rotate(-3deg); }
+  75% { transform: translate(-50%, 0) rotate(3deg); }
+}
+.hint-bubble {
+  animation: pop-in 420ms var(--spring) both;
+}
+.hint-bubble.shake {
+  animation: pop-in 420ms var(--spring) both, wiggle 360ms ease-in-out 420ms 2;
+}
+@keyframes toast-in {
+  0% { transform: translate(-50%, -14px) scale(0.8); opacity: 0; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+.toast-pop {
+  animation: toast-in 380ms var(--spring) both;
+}
+@keyframes fade-up {
+  0% { transform: translateY(8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.fade-up {
+  animation: fade-up 320ms var(--spring) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spring, .hint-bubble, .toast-pop, .fade-up { animation: none !important; transition: none !important; }
+}
+
+/* CAD-Oberfläche: technische Zahlen */
+html[data-skin='cad'] input[inputmode='decimal'] {
+  font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+  font-size: 14px;
+}
+html[data-skin='cad'] .plan-canvas {
+  cursor: crosshair !important;
 }

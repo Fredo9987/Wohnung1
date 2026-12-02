@@ -48,6 +48,12 @@ interface State {
   pendingMeasure: Vec2 | null;
   dragging: boolean;
   toast: string | null;
+  /** Oberfläche: 'cad' (Computer) oder 'app' (iPhone, verspielt). */
+  skin: 'cad' | 'app';
+  /** Kurzer Erfolgs-Hinweis an einem Möbel (z. B. „Passt!“). */
+  flash: { itemId: string; text: string; at: number } | null;
+  setSkin: (s: 'cad' | 'app') => void;
+  setFlash: (f: { itemId: string; text: string } | null) => void;
 
   // Kern
   setProject: (p: Project, opts?: { record?: boolean }) => void;
@@ -151,6 +157,10 @@ export const useStore = create<State>((set, get) => ({
   pendingMeasure: null,
   dragging: false,
   toast: null,
+  skin: typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches ? 'cad' : 'app',
+  flash: null,
+  setSkin: (skin) => set({ skin }),
+  setFlash: (f) => set({ flash: f ? { ...f, at: Date.now() } : null }),
 
   setProject: (p, opts) => {
     const record = opts?.record ?? true;

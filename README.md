@@ -4,6 +4,17 @@ Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert 
 
 > **Geometrie:** Rekonstruiert aus dem maßstäblichen Originalplan (perspektivkorrigiert), dem Exposé und den Fotos der Dachgeschosswohnung (≈ 51 m² + Balkon). Beschriftete Originalmaße sind als `plan`, abgeleitete als `estimated` markiert und in der App korrigierbar. Details und Nachmess-Liste: [docs/ANNAHMEN.md](docs/ANNAHMEN.md).
 
+## Zwei Oberflächen, eine Adresse
+
+| Gerät | Oberfläche |
+|---|---|
+| **iPhone** (oder schmales Fenster) | Verspielte Pastell-App: runde Karten, Emoji-Navigation, federnde Animationen, Sprechblasen-Hinweise direkt am Möbel („🏠 Achtung Dachschräge! Nur 135 cm Platz …“, „✨ Passt!“), Kurzeinführung beim ersten Start, Installationshinweis |
+| **Computer** (ab 1024 px Breite) | Nüchterne CAD-Ansicht: Lineale in Metern, Fadenkreuz, Statusleiste mit Koordinaten, Maßstab ≈ 1:x, Schalter für Raster/Fang/Maße/Schrägen, technische Hinweis-Labels |
+
+Beide nutzen dieselben Projektdaten (JSON-Export/Import zum Übertragen).
+
+**Native App?** Die Web-App lässt sich über Safari → Teilen → „Zum Home-Bildschirm“ wie eine App installieren (Vollbild, offline, eigenes Symbol). Eine App-Store-App wäre mit Capacitor möglich, braucht aber einen Mac mit Xcode und ein Apple-Entwicklerkonto (99 €/Jahr).
+
 ## Funktionen
 
 - Maßstabsgetreuer Grundriss (1 Einheit = 1 cm) mit Wänden, Wandstärken, Türen inkl. Aufschlag, Fenstern, Dachfenstern, Balkon, Treppenhaus, Einbauküche und Sanitär
@@ -13,6 +24,7 @@ Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert 
 - Pinch-Zoom und Verschieben ohne Gestenkonflikte (siehe „Touch-Konzept“)
 - Rückgängig / Wiederholen (120 Schritte)
 - Möbelbibliothek (21 Kategorien, ~85 Möbel, Draufsicht-Symbole) + eigene Möbel mit Produktmaßen
+- Bewegungsflächen sinngemäß DIN 18011: vor Schränken (≥ 70, empf. 90 cm), Kommoden (≥ 60/80), Regalen (≥ 50/70), Schreibtischen (≥ 70/100), mindestens eine Bett-Längsseite ≥ 50 cm
 - Kollisionsprüfung mit gedrehten Formen (SAT): Überschneidung, außerhalb/Treppenhaus, Wände, Türen, Balkontür, Fenster, Dachschrägen, Raumhöhe, enge Laufwege, Erreichbarkeit aller Türen (Rasteranalyse)
 - Unsichere Höhen (Standardwert/unbekannt) und geschätzte Schrägenmaße werden ausdrücklich als unsicher gemeldet
 - Vier geprüfte Einrichtungsvarianten, beliebig viele eigene Varianten (umbenennen, duplizieren, leeren)
@@ -26,7 +38,7 @@ Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert 
 ```bash
 npm install
 npm run dev        # Entwicklungsserver auf http://localhost:5173 (auch im WLAN erreichbar)
-npm test           # 55 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
+npm test           # 58 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
 npm run build      # Produktionsbuild nach dist/ (inkl. Service Worker + Manifest)
 npm run preview    # Produktionsbuild lokal ansehen (Port 4173)
 ```

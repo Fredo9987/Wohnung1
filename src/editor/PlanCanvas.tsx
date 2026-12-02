@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Line, Stage } from 'react-konva';
-import type Konva from 'konva';
+import Konva from 'konva';
+import { create } from 'zustand';
+
+// Auf dem iPhone (Pixeldichte 3) genügt 2 – spürbar flüssiger beim Ziehen und Zoomen
+if (typeof window !== 'undefined') Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+/** Mausposition in Weltkoordinaten (nur Computer; eigener Store, damit nur Lineale/Statusleiste neu zeichnen). */
+export const useCursor = create<{ world: Vec2 | null }>(() => ({ world: null }));
+
+type MoveEv = { pointerId: number; pointerType: string; clientX: number; clientY: number; altKey: boolean; shiftKey: boolean };
 import type { FurnitureItem, Vec2 } from '../model/types';
 import { activeItems, selectedItem, useStore, type View } from '../store/useStore';
 import { useValidation } from './validation';
@@ -195,12 +204,16 @@ export default function PlanCanvas() {
       const s = useStore.getState();
       s.setDragging(false);
       const it = activeItems(s).find((i) => i.id === m.id);
-      if (it) s.refreshRooms(); // Raumzuordnung aktualisieren, ohne zusätzlichen Verlaufsschritt
+      if (it) {
+        s.refreshRooms(); // Raumzuordnung aktualisieren, ohne zusätzlichen Verlaufsschritt
+        s.setFlash({ itemId: it.id, text: 'Passt!' });
+      }
     }
     setGuides([]);
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
+    stopViewAnimation();
     const el = containerRef.current!;
     try {
       el.setPointerCapture?.(e.pointerId);
@@ -257,9 +270,25 @@ export default function PlanCanvas() {
     mode.current = { t: 'pending', start: p, hit, dragOnMove: false };
   };
 
+  // Bewegungen pro Bildschirm-Frame bündeln (120-Hz-Displays liefern sonst doppelt so viele Updates)
+  const pendingMoves = useRef(new Map<number, MoveEv>());
+  const rafId = useRef(0);
+  const flushMoves = () => {
+    if (rafId.current) cancelAnimationFrame(rafId.current);
+    rafId.current = 0;
+    const list = [...pendingMoves.current.values()];
+    pendingMoves.current.clear();
+    for (const ev of list) processMove(ev);
+  };
   const onPointerMove = (e: React.PointerEvent) => {
+    pendingMoves.current.set(e.pointerId, { pointerId: e.pointerId, pointerType: e.pointerType, clientX: e.clientX, clientY: e.clientY, altKey: e.altKey, shiftKey: e.shiftKey });
+    if (!rafId.current) rafId.current = requestAnimationFrame(flushMoves);
+  };
+
+  const processMove = (e: MoveEv) => {
     const p = localPoint(e);
     const s = useStore.getState();
+    if (e.pointerType === 'mouse') useCursor.setState({ world: toWorld(p) });
     if (s.tool === 'measure' && e.pointerType === 'mouse' && s.pendingMeasure) {
       setCursor(snapPoint(toWorld(p), s.project.apartment, activeItems(s), 12 / s.view.scale));
     }
@@ -351,6 +380,7 @@ export default function PlanCanvas() {
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
+    flushMoves();
     const p = localPoint(e);
     const m = mode.current;
     const s = useStore.getState();
@@ -379,6 +409,7 @@ export default function PlanCanvas() {
   };
 
   const onPointerCancel = (e: React.PointerEvent) => {
+    flushMoves();
     pointers.current.delete(e.pointerId);
     const m = mode.current;
     if (m.t === 'pending' && m.timer) clearTimeout(m.timer);
@@ -392,6 +423,7 @@ export default function PlanCanvas() {
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      stopViewAnimation();
       userMoved.current = true;
       const s = useStore.getState();
       const r = el.getBoundingClientRect();
@@ -460,7 +492,11 @@ export default function PlanCanvas() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && setCursor(null)}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        setCursor(null);
+        useCursor.setState({ world: null });
+      }}
       onContextMenu={(e) => e.preventDefault()}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
@@ -527,5 +563,41 @@ export function zoomCenter(factor: number) {
 export function centerOn(p: Vec2) {
   const s = useStore.getState();
   const scale = Math.max(s.view.scale, 0.9);
-  s.setView({ scale, x: s.viewport.w / 2 - p.x * scale, y: s.viewport.h * 0.38 - p.y * scale });
+  animateView({ scale, x: s.viewport.w / 2 - p.x * scale, y: s.viewport.h * 0.38 - p.y * scale });
+}
+
+let anim = 0;
+export function stopViewAnimation() {
+  if (anim) cancelAnimationFrame(anim);
+  anim = 0;
+}
+
+/** Federnde Kamerafahrt (leichtes Überschwingen), bricht bei Berührung ab. */
+export function animateView(to: View, duration = 520) {
+  stopViewAnimation();
+  const s = useStore.getState();
+  const from = s.view;
+  const { w, h } = s.viewport;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !w) return s.setView(to);
+  const c0 = { x: (w / 2 - from.x) / from.scale, y: (h / 2 - from.y) / from.scale };
+  const c1 = { x: (w / 2 - to.x) / to.scale, y: (h / 2 - to.y) / to.scale };
+  const t0 = performance.now();
+  const ease = (t: number) => {
+    const c = 1.2;
+    return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+  };
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / duration);
+    const k = ease(t);
+    const scale = Math.exp(Math.log(from.scale) + (Math.log(to.scale) - Math.log(from.scale)) * k);
+    const cx = c0.x + (c1.x - c0.x) * k;
+    const cy = c0.y + (c1.y - c0.y) * k;
+    useStore.getState().setView({ scale, x: w / 2 - cx * scale, y: h / 2 - cy * scale });
+    if (t < 1) anim = requestAnimationFrame(step);
+    else {
+      anim = 0;
+      useStore.getState().setView(to);
+    }
+  };
+  anim = requestAnimationFrame(step);
 }

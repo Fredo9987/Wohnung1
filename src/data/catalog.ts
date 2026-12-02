@@ -28,6 +28,7 @@ export const CATALOG: CatalogEntry[] = [
   // Ecksofas
   c('corner-260', 'Ecksofa 260 × 160', 'Ecksofas', 'cornerSofa', 260, 160, 85, '#80868f', 'Stoff', { params: { chaise: 'right', chaiseDepth: 160, seatDepth: 95 } }),
   c('corner-280', 'Ecksofa 280 × 200', 'Ecksofas', 'cornerSofa', 280, 200, 82, '#9b8b7a', 'Stoff', { params: { chaise: 'left', chaiseDepth: 200, seatDepth: 95 } }),
+  c('corner-220', 'Ecksofa 220 × 170 (passt ins Wohnzimmer)', 'Ecksofas', 'cornerSofa', 220, 170, 80, '#7f8790', 'Stoff', { params: { chaise: 'right', chaiseDepth: 170, seatDepth: 95 } }),
   c('corner-230-low', 'Ecksofa kompakt 230 × 150', 'Ecksofas', 'cornerSofa', 230, 150, 75, '#7f8f86', 'Stoff', { params: { chaise: 'right', chaiseDepth: 150, seatDepth: 90 } }),
   // Sessel
   c('armchair', 'Sessel', 'Sessel', 'armchair', 80, 85, 90, '#b08d6e', 'Stoff'),
@@ -49,9 +50,10 @@ export const CATALOG: CatalogEntry[] = [
   c('dresser-120', 'Kommode 120 × 45', 'Kommoden', 'dresser', 120, 45, 80, '#d7c6ae', 'Eiche', { params: { drawers: 3 } }),
   c('dresser-80', 'Kommode 80 × 40', 'Kommoden', 'dresser', 80, 40, 90, '#d7c6ae', 'Eiche', { params: { drawers: 4 } }),
   c('sideboard-180', 'Sideboard 180 × 45', 'Kommoden', 'dresser', 180, 45, 75, '#b89b7a', 'Nussbaum', { params: { drawers: 4 } }),
+  c('hall-wardrobe', 'Garderobenschrank 130 × 40', 'Kleiderschränke', 'wardrobe', 130, 40, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 3 } }),
   c('shoe-cabinet', 'Schuhschrank 80 × 30', 'Kommoden', 'dresser', 80, 30, 100, '#ece8e1', 'Holzwerkstoff', { params: { drawers: 2 } }),
   // Nachttische
-  c('nightstand', 'Nachttisch 45 × 35', 'Nachttische', 'nightstand', 45, 35, 50, '#d7c6ae', 'Eiche'),
+  c('nightstand', 'Nachttisch 45 × 40', 'Nachttische', 'nightstand', 45, 40, 55, '#d7c6ae', 'Eiche'),
   c('nightstand-small', 'Nachttisch schmal 35 × 30', 'Nachttische', 'nightstand', 35, 30, 45, '#d7c6ae', 'Eiche'),
   // Schreibtische
   c('desk-140', 'Schreibtisch 140 × 70', 'Schreibtische', 'desk', 140, 70, 75, '#e6dccd', 'Eiche', { params: { monitor: true } }),
@@ -76,6 +78,7 @@ export const CATALOG: CatalogEntry[] = [
   c('dining-round-100', 'Esstisch rund Ø 100', 'Esstische', 'roundTable', 100, 100, 75, '#d6c2a3', 'Eiche'),
   c('bistro-70', 'Bistrotisch 70 × 70', 'Esstische', 'diningTable', 70, 70, 75, '#e8e4dc', 'Holz', { params: { chairs: 0 } }),
   c('coffee-table', 'Couchtisch 110 × 60', 'Esstische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
+  c('coffee-90', 'Couchtisch 90 × 55', 'Esstische', 'diningTable', 90, 55, 42, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
   c('coffee-round', 'Couchtisch rund Ø 80', 'Esstische', 'roundTable', 80, 80, 40, '#cdb594', 'Eiche'),
   // Stühle
   c('chair', 'Stuhl', 'Stühle', 'chair', 45, 52, 82, '#9c8b75', 'Holz'),

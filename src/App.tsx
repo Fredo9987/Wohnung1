@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import PlanCanvas, { fitView, zoomCenter } from './editor/PlanCanvas';
+import PlanCanvas, { animateView, centerOn, fitView, zoomCenter } from './editor/PlanCanvas';
 import { selectedItem, useStore, type Sheet } from './store/useStore';
 import { useValidation } from './editor/validation';
 import { useTheme } from './ui/useTheme';
@@ -7,7 +7,10 @@ import LibraryPanel from './ui/LibraryPanel';
 import PropertiesPanel, { ItemQuickActions, selectionTitle } from './ui/PropertiesPanel';
 import { CustomFurnitureDialog, FurnitureList, GeometryEditor, HelpPanel, IssuesPanel, ProjectPanel, VariantsPanel, ViewPanel } from './ui/Panels';
 import { BottomSheet, IconButton, cx } from './ui/components';
-import { IconExpand, IconFit, IconLayers, IconMinus, IconMore, IconPlus, IconRedo, IconRuler, IconShrink, IconSofa, IconUndo, IconWarn, IconGrid, IconTrash, IconHelp } from './ui/icons';
+import ItemHint from './ui/ItemHint';
+import { Rulers, StatusBar } from './ui/CadOverlay';
+import { CoachTips, InstallHint } from './ui/AppExtras';
+import { IconExpand, IconFit, IconMinus, IconPlus, IconRedo, IconRuler, IconShrink, IconUndo, IconWarn, IconTrash, IconHelp } from './ui/icons';
 
 function useIsDesktop() {
   const q = '(min-width: 1024px)';
@@ -60,6 +63,20 @@ function SheetContent({ sheet, close }: { sheet: Sheet; close: () => void }) {
 export default function App() {
   useTheme();
   const isDesktop = useIsDesktop();
+  useEffect(() => {
+    useStore.getState().setSkin(isDesktop ? 'cad' : 'app');
+  }, [isDesktop]);
+  // iPhone: ausgewähltes Möbel nicht hinter dem Bedienfeld verstecken
+  const selId = useStore((s) => (s.selection?.kind === 'item' ? s.selection.id : null));
+  useEffect(() => {
+    if (isDesktop || !selId) return;
+    const s = useStore.getState();
+    const it = selectedItem(s);
+    if (!it || s.dragging) return;
+    const sy = s.view.y + it.y * s.view.scale;
+    const sx = s.view.x + it.x * s.view.scale;
+    if (sy > s.viewport.h - 230 || sy < 70 || sx < 20 || sx > s.viewport.w - 20) centerOn({ x: it.x, y: it.y });
+  }, [selId, isDesktop]);
   const sheet = useStore((s) => s.sheet);
   const setSheet = useStore((s) => s.setSheet);
   const tool = useStore((s) => s.tool);
@@ -109,7 +126,7 @@ export default function App() {
       } else if (e.key.toLowerCase() === 'm' && !mod) {
         s.setTool(s.tool === 'measure' ? 'select' : 'measure');
       } else if (e.key.toLowerCase() === 'f' && !mod) {
-        s.setView(fitView(s.viewport.w, s.viewport.h));
+        animateView(fitView(s.viewport.w, s.viewport.h));
       } else if (it && e.key.startsWith('Arrow')) {
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
@@ -147,7 +164,7 @@ export default function App() {
 
   const fit = () => {
     const s = useStore.getState();
-    s.setView(fitView(s.viewport.w, s.viewport.h));
+    animateView(fitView(s.viewport.w, s.viewport.h));
   };
 
   const issuesBadge = errorCount || warnCount ? errorCount + warnCount : undefined;
@@ -208,6 +225,8 @@ export default function App() {
           )}
           <main className="relative min-w-0 flex-1">
             <PlanCanvas />
+            <Rulers />
+            <ItemHint />
             <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} desktop pendingMeasure={!!pendingMeasure} />
           </main>
           {!focusMode && (
@@ -226,6 +245,7 @@ export default function App() {
             </aside>
           )}
         </div>
+        {!focusMode && <StatusBar />}
         <CustomFurnitureDialog open={sheet === 'custom'} onClose={() => setSheet('none')} />
         <Toast text={toast} />
       </div>
@@ -234,43 +254,68 @@ export default function App() {
 
   // ------------------------------------------------------------ iPhone / Mobil
   const navItems: { key: string; label: string; icon: React.ReactNode; onClick: () => void; active: boolean; badge?: number }[] = [
-    { key: 'lib', label: 'Möbel', icon: <IconSofa />, onClick: () => setSheet(sheet === 'library' ? 'none' : 'library'), active: sheet === 'library' },
-    { key: 'view', label: 'Ansicht', icon: <IconGrid />, onClick: () => setSheet(sheet === 'view' ? 'none' : 'view'), active: sheet === 'view' },
-    { key: 'measure', label: 'Messen', icon: <IconRuler />, onClick: () => setTool(tool === 'measure' ? 'select' : 'measure'), active: tool === 'measure' },
-    { key: 'variants', label: 'Varianten', icon: <IconLayers />, onClick: () => setSheet(sheet === 'variants' ? 'none' : 'variants'), active: sheet === 'variants' },
-    { key: 'more', label: 'Mehr', icon: <IconMore />, onClick: () => setSheet(['more', 'list', 'geometry', 'help'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help'].includes(sheet) },
+    { key: 'lib', label: 'Möbel', icon: <span className="text-[22px] leading-none">🛋️</span>, onClick: () => setSheet(sheet === 'library' ? 'none' : 'library'), active: sheet === 'library' },
+    { key: 'view', label: 'Ansicht', icon: <span className="text-[22px] leading-none">👀</span>, onClick: () => setSheet(sheet === 'view' ? 'none' : 'view'), active: sheet === 'view' },
+    { key: 'measure', label: 'Messen', icon: <span className="text-[22px] leading-none">📏</span>, onClick: () => setTool(tool === 'measure' ? 'select' : 'measure'), active: tool === 'measure' },
+    { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => setSheet(sheet === 'variants' ? 'none' : 'variants'), active: sheet === 'variants' },
+    { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">✨</span>, onClick: () => setSheet(['more', 'list', 'geometry', 'help'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help'].includes(sheet) },
   ];
   const sheetOpen = sheet !== 'none' && sheet !== 'custom' && !(sheet === 'props' && !selection);
+  const errCount = validation.issues.filter((i) => i.severity === 'error').length;
+  const roundBtn = 'spring flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#5b5470] shadow-[0_4px_14px_rgba(80,60,140,0.12)] disabled:opacity-35 dark:bg-[#2a2738] dark:text-[#e9e4ff]';
   return (
-    <div className="flex h-full flex-col bg-[#f6f5f2] text-neutral-900 dark:bg-[#151618] dark:text-neutral-100">
+    <div className="flex h-full flex-col bg-[#fbf7f4] font-round text-[#3d3652] dark:bg-[#1b1925] dark:text-[#ece8ff]">
       {!focusMode && (
-        <header className="z-20 flex shrink-0 items-center gap-1 px-2 pb-1" style={{ paddingTop: 'max(6px, env(safe-area-inset-top))' }}>
-          <button type="button" onClick={() => setSheet('variants')} className="min-w-0 flex-1 truncate rounded-xl px-2 py-2 text-left text-[15px] font-semibold">
-            {layoutName} <span className="text-neutral-400">▾</span>
+        <header className="z-20 flex shrink-0 items-center gap-2 px-3 pb-2" style={{ paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
+          <button type="button" onClick={() => setSheet('variants')} className="spring flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3 text-left shadow-[0_4px_14px_rgba(80,60,140,0.12)] dark:bg-[#2a2738]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pastel-peach text-lg">🏡</span>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{layoutName}</span>
+            <span className="text-[#b2abc6]">▾</span>
           </button>
-          <IconButton label="Rückgängig" onClick={undo} disabled={!past}>
-            <IconUndo />
-          </IconButton>
-          <IconButton label="Wiederholen" onClick={redo} disabled={!future}>
-            <IconRedo />
-          </IconButton>
-          <IconButton label="Prüfergebnisse" onClick={() => setSheet('issues')} badge={issuesBadge}>
-            <IconWarn />
-          </IconButton>
+          <button type="button" aria-label="Rückgängig" className={roundBtn} onClick={undo} disabled={!past}>
+            <IconUndo size={20} />
+          </button>
+          <button type="button" aria-label="Wiederholen" className={roundBtn} onClick={redo} disabled={!future}>
+            <IconRedo size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label="Prüfergebnisse"
+            onClick={() => setSheet('issues')}
+            className={cx(
+              'spring flex h-10 items-center gap-1 rounded-full px-3 text-[13px] font-bold shadow-[0_4px_14px_rgba(80,60,140,0.12)]',
+              errCount ? 'bg-[#ffe3ea] text-[#b8204a]' : issuesBadge ? 'bg-[#fff1d1] text-[#9a5b00]' : 'bg-[#dcf7ea] text-[#1c7a55]',
+            )}
+          >
+            {errCount || issuesBadge ? `⚠️ ${issuesBadge}` : '✓ ok'}
+          </button>
         </header>
       )}
       <main className="relative min-h-0 flex-1 overflow-hidden">
         <PlanCanvas />
+        <ItemHint />
         <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} pendingMeasure={!!pendingMeasure} />
+        <InstallHint />
+        <CoachTips />
       </main>
       {!focusMode && (
-        <nav className="z-30 flex shrink-0 items-stretch justify-around border-t border-black/5 bg-white/90 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/90" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          {navItems.map((n) => (
-            <button key={n.key} type="button" onClick={n.onClick} className={cx('flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium', n.active ? 'text-accent dark:text-accent-dark' : 'text-neutral-500 dark:text-neutral-400')}>
-              {n.icon}
-              {n.label}
-            </button>
-          ))}
+        <nav className="z-30 shrink-0 px-3 pt-1.5" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
+          <div className="flex items-stretch rounded-[26px] bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(80,60,140,0.16)] backdrop-blur-xl dark:bg-[#2a2738]/95">
+            {navItems.map((n) => (
+              <button
+                key={n.key}
+                type="button"
+                onClick={n.onClick}
+                className={cx(
+                  'spring flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold',
+                  n.active ? 'scale-[1.04] bg-pastel-lilac text-[#5b47d6] dark:bg-[#3b3360] dark:text-[#cfc6ff]' : 'text-[#8a83a0]',
+                )}
+              >
+                {n.icon}
+                {n.label}
+              </button>
+            ))}
+          </div>
         </nav>
       )}
       <BottomSheet
@@ -280,7 +325,7 @@ export default function App() {
           setSheet('none');
         }}
         initial={sheet === 'props' ? 'peek' : sheet === 'library' || sheet === 'geometry' || sheet === 'list' ? 'full' : 'half'}
-        bottom={focusMode ? 0 : 55}
+        bottom={focusMode ? 0 : 78}
         contentKey={sheet}
         title={sheet === 'props' ? selectionTitle() : SHEET_TITLES[sheet]}
       >
@@ -306,7 +351,9 @@ function CanvasOverlay({ fit, toggleFullscreen, focusMode, desktop, pendingMeasu
   const measurements = useStore((s) => s.measurements.length);
   const apt = useStore((s) => s.project.apartment);
   const estimated = apt.rooms.some((r) => r.source === 'estimated');
-  const btn = 'flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 text-neutral-700 shadow-md backdrop-blur active:scale-95 dark:bg-neutral-800/90 dark:text-neutral-200';
+  const btn = desktop
+    ? 'spring flex h-9 w-9 items-center justify-center rounded-md border border-black/10 bg-white/95 text-neutral-700 shadow-sm dark:border-white/10 dark:bg-neutral-800/95 dark:text-neutral-200'
+    : 'spring flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#5b5470] shadow-[0_6px_18px_rgba(80,60,140,0.16)] dark:bg-[#2a2738] dark:text-[#e9e4ff]';
   return (
     <>
       {tool === 'measure' && (
@@ -324,7 +371,7 @@ function CanvasOverlay({ fit, toggleFullscreen, focusMode, desktop, pendingMeasu
         </div>
       )}
       {estimated && !focusMode && tool !== 'measure' && (
-        <button type="button" onClick={() => useStore.getState().setSheet('help')} className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-amber-400/90 px-2.5 py-1 text-[11.5px] font-semibold text-amber-950 shadow">
+        <button type="button" onClick={() => useStore.getState().setSheet('help')} className={cx('spring absolute z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold shadow', desktop ? 'left-8 top-8 bg-amber-300/90 font-mono text-amber-950' : 'left-3 top-3 bg-[#fff1d1] text-[#9a5b00]')}>
           <IconHelp size={14} /> Maße teils geschätzt
         </button>
       )}
@@ -353,7 +400,7 @@ function CanvasOverlay({ fit, toggleFullscreen, focusMode, desktop, pendingMeasu
 function Toast({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <div className="pointer-events-none fixed left-1/2 top-16 z-[60] -translate-x-1/2 rounded-full bg-neutral-900/85 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur" role="status">
+    <div className="toast-pop pointer-events-none fixed left-1/2 top-16 z-[60] rounded-full bg-neutral-900/85 px-4 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur" role="status">
       {text}
     </div>
   );

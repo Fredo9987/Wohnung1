@@ -19,6 +19,8 @@ import {
   lerp,
   DEG,
   segmentsIntersect,
+  raySegment,
+  rotate as rot,
 } from '../geometry/geom';
 import { footprintParts } from './footprint';
 
@@ -36,7 +38,8 @@ export type IssueKind =
   | 'slope'
   | 'slopeUncertain'
   | 'ceiling'
-  | 'walkway';
+  | 'walkway'
+  | 'clearance';
 
 export interface Issue {
   id: string;
@@ -274,7 +277,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
             zone = openingClearanceZone(o, w, o.swingSide, reach);
           } else zone = openingClearanceZone(o, w, o.swingSide, 40);
           if (s.z1 > o.sill + 2 && s.z0 < o.sill + o.height && s.parts.some((p) => convexOverlapDepth(p, zone) > TOL)) {
-            push({ itemId: it.id, kind: 'window', otherId: o.id, severity: 'warning', message: `${it.name} verdeckt das ${name} (Möbel ${round(s.z1)} cm hoch, Brüstung ${o.sill} cm).` });
+            push({ itemId: it.id, kind: 'window', otherId: o.id, severity: 'warning', message: `${it.name} verdeckt das ${name} (Möbel ${Math.round(s.z1)} cm hoch, Brüstung ${o.sill} cm).` });
           }
         }
       }
@@ -306,8 +309,8 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
           kind: affectedBySlope ? 'slope' : 'ceiling',
           severity: 'error',
           message: affectedBySlope
-            ? `${it.name} ist an dieser Position zu hoch für die Dachschräge (${round(top)} cm Höhe, dort nur ${round(minCeil)} cm frei).${unsure ? ' Hinweis: Möbelhöhe ist nicht gemessen.' : ''}`
-            : `${it.name} ist höher als der Raum (${round(top)} cm > ${round(minCeil)} cm).`,
+            ? `${it.name} ist an dieser Position zu hoch für die Dachschräge (${Math.round(top)} cm Höhe, dort nur ${Math.round(minCeil)} cm frei).${unsure ? ' Hinweis: Möbelhöhe ist nicht gemessen.' : ''}`
+            : `${it.name} ist höher als der Raum (${Math.round(top)} cm > ${Math.round(minCeil)} cm).`,
         });
       } else if (affectedBySlope) {
         const margin = minCeil - top;
@@ -319,7 +322,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
             itemId: it.id,
             kind: 'slopeUncertain',
             severity: margin < 10 || it.heightSource === 'unknown' ? 'warning' : 'info',
-            message: `${it.name} steht unter der Dachschräge (Reserve ${round(margin)} cm). Prüfung unsicher: ${reasons}.`,
+            message: `${it.name} steht unter der Dachschräge (Reserve ${Math.round(margin)} cm). Prüfung unsicher: ${reasons}.`,
           });
         }
       }
@@ -402,6 +405,8 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
     const hi = Math.min(Math.max(...pa1), Math.max(...pb1));
     if (hi - lo < 30) return null;
     const m = lerp(best.p, best.q, 0.5);
+    // Unter Schrägen mit weniger als 1,50 m Höhe läuft man nicht – kein Laufweg
+    if (ceilingAt(apt, lerp(best.p, best.q, 0.5)) < 150) return null;
     // Spalt muss durchgehend frei sein (nicht durch eine Wand getrennt)
     for (let k = 1; k < 10; k++) if (!isFree(lerp(best.p, best.q, k / 10))) return null;
     const mt = dot(m, t);
@@ -412,6 +417,57 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
   }
 
   if (opts.walkability) for (const is of walkability(apt, solidsForGaps, walls, settings)) push(is);
+
+  // ---- Bewegungsflächen (DIN 18011 sinngemäß): vor Schränken, Kommoden, Regalen, Schreibtischen, neben dem Bett
+  {
+    const segs: { a: Vec2; b: Vec2; id?: string; tuck?: boolean }[] = [];
+    for (const r of apt.rooms) r.polygon.forEach((p, i) => segs.push({ a: p, b: r.polygon[(i + 1) % r.polygon.length] }));
+    for (const so of solidsForGaps) {
+      if (so.item && isFloorCovering(so.item)) continue;
+      if (so.z0 > 100) continue;
+      for (const part of so.parts) part.forEach((p, i) => segs.push({ a: p, b: part[(i + 1) % part.length], id: so.id, tuck: TUCKABLE.has(so.symbol) }));
+    }
+    const ray = (from: Vec2, dir: Vec2, selfId: string, ignoreTuck: boolean) => {
+      let best = Infinity;
+      for (const sg of segs) {
+        if (sg.id === selfId || (ignoreTuck && sg.tuck)) continue;
+        const t = raySegment({ x: from.x + dir.x * 0.5, y: from.y + dir.y * 0.5 }, dir, sg.a, sg.b);
+        if (t != null && t < best) best = t;
+      }
+      return best + 0.5;
+    };
+    const edgeClear = (it: FurnitureItem, local: Vec2, halfLen: number, along: Vec2, ignoreTuck: boolean) => {
+      const n = rot(local, it.rotation);
+      const t = rot(along, it.rotation);
+      const c = { x: it.x + n.x * (Math.abs(local.x) ? it.width / 2 : it.depth / 2), y: it.y + n.y * (Math.abs(local.x) ? it.width / 2 : it.depth / 2) };
+      let m = Infinity;
+      for (const f of [-0.6, 0, 0.6]) m = Math.min(m, ray({ x: c.x + t.x * halfLen * f, y: c.y + t.y * halfLen * f }, n, it.id, ignoreTuck));
+      return m;
+    };
+    const RULES: Record<string, { min: number; rec: number; label: string }> = {
+      wardrobe: { min: 70, rec: 90, label: 'vor dem Schrank' },
+      dresser: { min: 60, rec: 80, label: 'vor der Kommode' },
+      shelf: { min: 50, rec: 70, label: 'vor dem Regal' },
+      desk: { min: 70, rec: 100, label: 'für den Stuhl vor dem Schreibtisch' },
+      studioDesk: { min: 70, rec: 100, label: 'für den Stuhl vor dem Tisch' },
+    };
+    for (const it of items) {
+      if (it.z > 40 || isFloorCovering(it)) continue;
+      const rule = RULES[it.symbol];
+      if (rule) {
+        const d = edgeClear(it, { x: 0, y: 1 }, it.width / 2, { x: 1, y: 0 }, it.symbol === 'desk' || it.symbol === 'studioDesk');
+        if (d < rule.min) push({ itemId: it.id, kind: 'clearance', severity: 'warning', message: `${it.name}: nur ${round(d, 0)} cm frei ${rule.label} (mindestens ${rule.min} cm, besser ${rule.rec} cm).` });
+        else if (d < rule.rec) push({ itemId: it.id, kind: 'clearance', severity: 'info', message: `${it.name}: ${round(d, 0)} cm frei ${rule.label} – ausreichend, empfohlen sind ${rule.rec} cm.` });
+      }
+      if (it.symbol === 'bed') {
+        const l = edgeClear(it, { x: -1, y: 0 }, it.depth / 2, { x: 0, y: 1 }, false);
+        const r = edgeClear(it, { x: 1, y: 0 }, it.depth / 2, { x: 0, y: 1 }, false);
+        const best = Math.max(l, r);
+        if (best < 50) push({ itemId: it.id, kind: 'clearance', severity: 'warning', message: `${it.name}: an keiner Längsseite 50 cm frei zum Aufstehen und Bettenmachen (max. ${round(best, 0)} cm).` });
+        else if (Math.min(l, r) < 30 && best < 70) push({ itemId: it.id, kind: 'clearance', severity: 'info', message: `${it.name}: nur eine Längsseite gut zugänglich (${round(best, 0)} cm).` });
+      }
+    }
+  }
 
   const byItem = new Map<string, Issue[]>();
   const worst = new Map<string, Severity>();

@@ -13,7 +13,7 @@ export function IconButton({ children, label, onClick, active, disabled, classNa
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'relative inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-2.5 transition active:scale-95 disabled:opacity-35',
+        'spring relative inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-2.5 disabled:opacity-35',
         active ? 'bg-accent text-white dark:bg-accent-dark dark:text-black' : 'text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/10',
         className,
       )}
@@ -33,7 +33,7 @@ export function Button({ children, onClick, variant = 'default', className, disa
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-medium transition active:scale-[0.98] disabled:opacity-40',
+        'spring inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-medium disabled:opacity-40',
         variant === 'primary' && 'bg-accent text-white hover:brightness-110 dark:bg-accent-dark dark:text-black',
         variant === 'danger' && 'bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400',
         variant === 'default' && 'bg-black/[0.05] text-neutral-800 hover:bg-black/[0.08] dark:bg-white/10 dark:text-neutral-100 dark:hover:bg-white/15',
@@ -209,8 +209,8 @@ export function BottomSheet({ open, onClose, children, title, initial = 'half', 
   return (
     <div
       ref={ref}
-      className="sheet fixed inset-x-0 z-40 flex flex-col rounded-t-[22px] border-t border-black/5 bg-white/95 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/95"
-      style={{ height: h, bottom: bottom ? `calc(${bottom}px + env(safe-area-inset-bottom))` : 0, transition: dragY != null ? 'none' : 'height 220ms cubic-bezier(.2,.8,.2,1)', paddingBottom: bottom ? 0 : 'env(safe-area-inset-bottom)' }}
+      className="sheet fixed inset-x-0 z-40 flex flex-col rounded-t-[28px] border-t border-black/5 bg-white/95 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/95"
+      style={{ height: h, bottom: bottom ? `calc(${bottom}px + env(safe-area-inset-bottom))` : 0, transition: dragY != null ? 'none' : 'height 460ms var(--spring)', paddingBottom: bottom ? 0 : 'env(safe-area-inset-bottom)' }}
     >
       <div
         className="flex shrink-0 cursor-grab touch-none flex-col items-center pt-2"
