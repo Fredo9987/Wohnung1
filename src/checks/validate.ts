@@ -39,7 +39,8 @@ export type IssueKind =
   | 'slopeUncertain'
   | 'ceiling'
   | 'walkway'
-  | 'clearance';
+  | 'clearance'
+  | 'radiator';
 
 export interface Issue {
   id: string;
@@ -351,7 +352,8 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
       if (tuck || ov > TOL) continue;
       if (a.z0 > 40 || b.z0 > 40 || SMALL_FOR_WALKWAY.has(a.symbol) || SMALL_FOR_WALKWAY.has(b.symbol)) continue;
       if ((SEATING.has(a.symbol) && isLowTable(b)) || (SEATING.has(b.symbol) && isLowTable(a))) continue;
-      const res = passageGap(a.parts, b.parts);
+      const bedLimit = a.symbol === 'bed' || b.symbol === 'bed' ? Math.min(50, settings.minWalkway) : settings.minWalkway;
+      const res = passageGap(a.parts, b.parts, bedLimit);
       if (res) {
         const msg = (x: string, y: string) => `Zwischen ${x} und ${y} bleiben nur ${round(res, 0)} cm Laufweg (empfohlen ≥ ${settings.minWalkway} cm).`;
         push({ itemId: a.id, otherId: b.id, kind: 'walkway', severity: 'warning', message: msg(a.name, b.name) });
@@ -362,7 +364,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
     if (!aFloor && a.z0 <= 40 && !SMALL_FOR_WALKWAY.has(a.symbol)) {
       for (const wp of walls) {
         if (wp.wall.kind === 'railing') continue;
-        const res = passageGap(a.parts, [wp.poly]);
+        const res = passageGap(a.parts, [wp.poly], a.symbol === 'bed' ? Math.min(50, settings.minWalkway) : settings.minWalkway);
         if (res) {
           push({ itemId: a.id, kind: 'walkway', severity: 'warning', message: `Zwischen ${a.name} und der Wand bleiben nur ${round(res, 0)} cm Laufweg (empfohlen ≥ ${settings.minWalkway} cm).` });
           break;
@@ -388,7 +390,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
    * 25 cm < Spalt < Mindestbreite, die Objekte stehen sich über ≥ 30 cm gegenüber, und der Spalt ist an
    * beiden Enden offen (keine Sackgasse/Nische) und liegt im selben Raum (nicht durch eine Wand getrennt).
    */
-  function passageGap(pa: Vec2[][], pb: Vec2[][]): number | null {
+  function passageGap(pa: Vec2[][], pb: Vec2[][], limit = settings.minWalkway): number | null {
     let best: { d: number; p: Vec2; q: Vec2; A: Vec2[]; B: Vec2[] } | null = null;
     for (const A of pa)
       for (const B of pb) {
@@ -396,7 +398,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
         if (c.d < 0.01) return null;
         if (!best || c.d < best.d) best = { ...c, A, B };
       }
-    if (!best || best.d <= 25 || best.d >= settings.minWalkway) return null;
+    if (!best || best.d <= 25 || best.d >= limit) return null;
     const dir = norm(sub(best.q, best.p));
     const t = perp(dir);
     const pa1 = best.A.map((x) => dot(x, t));
@@ -417,6 +419,19 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
   }
 
   if (opts.walkability) for (const is of walkability(apt, solidsForGaps, walls, settings)) push(is);
+
+  // ---- Heizkörper nicht zustellen (≥ 15 cm frei davor)
+  for (const f of apt.fixtures.filter((x) => x.symbol === 'radiator')) {
+    const zone = footprintParts({ ...f, y: f.y, depth: 15, x: f.x } as Fixture).map((part) => part);
+    const n = rot({ x: 0, y: 1 }, f.rotation);
+    const shift = f.depth / 2 + 7.5;
+    const front = zone.map((part) => part.map((p) => ({ x: p.x + n.x * shift, y: p.y + n.y * shift })));
+    for (const it of items) {
+      if (isFloorCovering(it) || it.z >= f.z + f.height) continue;
+      if (footprintParts(it).some((pa) => front.some((fz) => convexOverlapDepth(pa, fz) > TOL)))
+        push({ itemId: it.id, otherId: f.id, kind: 'radiator', severity: 'warning', message: `${it.name} steht direkt vor dem Heizkörper – mindestens 15 cm frei lassen, sonst heizt er schlecht.` });
+    }
+  }
 
   // ---- Bewegungsflächen (DIN 18011 sinngemäß): vor Schränken, Kommoden, Regalen, Schreibtischen, neben dem Bett
   {

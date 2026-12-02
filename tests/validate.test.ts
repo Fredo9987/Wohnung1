@@ -77,9 +77,9 @@ describe('Kollisionsprüfung', () => {
     expect(kinds([rotated], rotated.id)).toContain('error:slope');
   });
 
-  it('Kniestock 0,55 m im Schlafzimmer: Kommode 90 cm zu hoch, 45 cm passt', () => {
+  it('Kniestock 0,50 m im Schlafzimmer: Kommode 90 cm zu hoch, 40 cm passt', () => {
     const high = item('dresser-80', 160, 1300, 270);
-    const low = item('dresser-80', 160, 1300, 270, { height: 45, id: 'low' });
+    const low = item('dresser-80', 160, 1300, 270, { height: 40, id: 'low' });
     expect(kinds([high], high.id)).toContain('error:slope');
     expect(kinds([low], 'low')).not.toContain('error:slope');
   });
@@ -113,24 +113,31 @@ describe('Kollisionsprüfung', () => {
 describe('Bewegungsflächen (DIN 18011 sinngemäß)', () => {
   it('warnt, wenn vor einem Kleiderschrank weniger als 70 cm frei sind', () => {
     // Schrank an der Gaubenwand im Schlafzimmer, Kommode 50 cm davor
-    const w = item('wardrobe-100', 150, 1024, 0);
-    const d = item('dresser-80', 150, 1053 + 50 + 20, 0, { id: 'kommode' });
+    const w = item('wardrobe-100', 195, 1024, 0);
+    const d = item('dresser-80', 195, 1053 + 50 + 20, 0, { id: 'kommode' });
     const msgs = validate(apt, [w, d], settings).byItem.get(w.id) ?? [];
     expect(msgs.some((i) => i.kind === 'clearance' && i.severity === 'warning')).toBe(true);
   });
 
   it('Stühle vor dem Schreibtisch zählen nicht als Hindernis', () => {
-    const desk = item('desk-140', 695, 1075, 90);
-    const chair = item('office-chair', 625, 1075, 90);
+    const desk = item('desk-140', 625, 1075, 90);
+    const chair = item('office-chair', 555, 1075, 90);
     const msgs = validate(apt, [desk, chair], settings).byItem.get(desk.id) ?? [];
     expect(msgs.some((i) => i.kind === 'clearance' && i.severity === 'warning')).toBe(false);
   });
 
   it('Bett braucht mindestens eine gut zugängliche Längsseite', () => {
-    const bed = item('bed-160', 291, 1165, 90);
-    const block = item('dresser-120', 291, 1062 - 25, 0, { id: 'b1', width: 210 });
-    const block2 = item('dresser-120', 291, 1250 + 22.5 + 10, 0, { id: 'b2', width: 210 });
+    const bed = item('bed-160-slim', 293, 1213, 90);
+    const block = item('dresser-120', 293, 1131 - 22.5 - 10, 0, { id: 'b1', width: 200 });
+    const block2 = item('dresser-120', 293, 1295 + 22.5 + 10, 0, { id: 'b2', width: 200 });
     const msgs = validate(apt, [bed, block, block2], settings).byItem.get(bed.id) ?? [];
     expect(msgs.some((i) => i.kind === 'clearance')).toBe(true);
+  });
+});
+
+describe('Heizkörper', () => {
+  it('warnt, wenn ein Möbel den Heizkörper zustellt', () => {
+    const t = item('bistro-70', 525, 420);
+    expect(kinds([t], t.id)).toContain('warning:radiator');
   });
 });

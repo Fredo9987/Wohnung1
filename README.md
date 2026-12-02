@@ -13,6 +13,17 @@ Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert 
 
 Beide nutzen dieselben Projektdaten (JSON-Export/Import zum Übertragen).
 
+## 3D-Ansicht
+
+Schalter **2D | 3D** (Computer: oben in der Leiste, iPhone: 🧊 in der Navigation). Die 3D-Ansicht wird aus **denselben Projektdaten** gebaut wie der Grundriss – Änderungen in 2D sind sofort in 3D sichtbar und umgekehrt.
+
+- Wände mit Fenster- und Türöffnungen (Brüstung, Sturz, Glas, geöffnete Türblätter); Wände unter Schrägen werden oben schräg abgeschnitten
+- Dachschrägen als geneigte Flächen (Kniestock → volle Raumhöhe), Dachfenster, Decke ein/aus, „Wände halbhoch“
+- Alle Möbel und Einbauten (Küche, Bad, Heizkörper) maßstabsgetreu aus Breite/Tiefe/Höhe; problematische Möbel leuchten rot/orange
+- Möbel in 3D antippen und auf dem Boden verschieben (inkl. Einrasten und Prüfung)
+- Kamera: Übersicht, von oben und **Augenhöhe (1,65 m) in jedem Raum** – so spürt man die Schrägen
+- Three.js + React Three Fiber, wird erst beim ersten Öffnen nachgeladen (2D bleibt schnell)
+
 **Native App?** Die Web-App lässt sich über Safari → Teilen → „Zum Home-Bildschirm“ wie eine App installieren (Vollbild, offline, eigenes Symbol). Eine App-Store-App wäre mit Capacitor möglich, braucht aber einen Mac mit Xcode und ein Apple-Entwicklerkonto (99 €/Jahr).
 
 ## Funktionen
@@ -38,7 +49,7 @@ Beide nutzen dieselben Projektdaten (JSON-Export/Import zum Übertragen).
 ```bash
 npm install
 npm run dev        # Entwicklungsserver auf http://localhost:5173 (auch im WLAN erreichbar)
-npm test           # 58 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
+npm test           # 65 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
 npm run build      # Produktionsbuild nach dist/ (inkl. Service Worker + Manifest)
 npm run preview    # Produktionsbuild lokal ansehen (Port 4173)
 ```
@@ -104,7 +115,7 @@ Alle Gesten laufen über eine eigene Pointer-Event-Zustandsmaschine (`src/editor
 | Speicher | IndexedDB über `idb-keyval` | robust, größer als localStorage, asynchron |
 | PWA | `vite-plugin-pwa` (Workbox) | Manifest + Service Worker, Offline |
 | Tests | Vitest | gleiche Vite-Pipeline |
-| 3D (später) | Three.js + React Three Fiber | gleiche Projektdaten (siehe unten) |
+| 3D | Three.js 0.187 + React Three Fiber 9 + drei 10 | gleiche Projektdaten, lazy geladen |
 
 Alle Bibliotheken sind miteinander kompatibel (react-konva 19 ↔ React 19, vite-plugin-pwa 2 ↔ Vite 8).
 
@@ -121,7 +132,8 @@ src/
   editor/               Konva-Zeichnung, Gesten, Einrasten, Abstände
   render/               Symbole (für Canvas + SVG), SVG/PNG-Export, Farben
   store/                Zustand-Store, Undo/Redo, IndexedDB
-  ui/                   Panels, Bottom Sheet, Formulare
+  ui/                   Panels, Bottom Sheet, Formulare, Hinweise
+  view3d/               3D-Geometrie (Wände/Schrägen/Böden) und 3D-Möbel
 tests/                  Vitest
 scripts/                Übernahme der Geometrie aus dem Grundriss-Projekt
 docs/                   Annahmen, Architektur/3D

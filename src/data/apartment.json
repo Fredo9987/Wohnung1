@@ -8,7 +8,9 @@
     "Quelle: maßstäblicher Originalplan (schräg fotografiert) + Exposé-Fotos, ausgewertet mit Perspektivkorrektur (Projekt grundriss-projekt/gen.py).",
     "Beschriftete Originalmaße (Quelle „Grundriss“): Hauptteil 8,00 × 8,00; 1,30 | 0,10 | 5,20 | 0,10 | 1,30; Wohnen 3,70 × 3,76; Wände 0,30 / 0,24; Balkon 3,00 × 2,00.",
     "Alle übrigen Maße per Pixelmessung (± 5–10 cm) oder aus Fotos/Normmaßen – als „geschätzt“ markiert.",
-    "Koordinaten in cm: x nach rechts, y nach unten (Plan-oben = Süden), z nach oben. x = 0: linke Traufe des Hauptteils, y = 0: Außenkante Balkon."
+    "Koordinaten in cm: x nach rechts, y nach unten (Plan-oben = Süden), z nach oben. x = 0: linke Traufe des Hauptteils, y = 0: Außenkante Balkon.",
+    "Schlaf- und Arbeitszimmer pessimistisch rechteckig (Außenwand in Flucht der Kniestockwand); Schrägen dort Kniestock 0,50, volle Höhe nach 1,00 m.",
+    "Heizkörper Wohnzimmer unter dem Fenster angenommen: 2,00 × 0,20 × 0,75 m, Unterkante 0,10 m – davor ≥ 15 cm frei lassen."
   ],
   "walls": [
     {
@@ -118,7 +120,7 @@
         "y": 740.0
       },
       "thickness": 10.0,
-      "height": 55,
+      "height": 50,
       "kind": "exterior",
       "source": "estimated",
       "note": "Kniestock Bad"
@@ -211,13 +213,29 @@
       },
       "b": {
         "x": 88.0,
-        "y": 1215.0
+        "y": 983.0
       },
       "thickness": 24.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Gaubenwand links (Küche, Schlafen)"
+      "note": "Gaubenwand links (Küche)"
+    },
+    {
+      "id": "w-schlafen-aussen",
+      "a": {
+        "x": 128.0,
+        "y": 1007.0
+      },
+      "b": {
+        "x": 128.0,
+        "y": 1203.0
+      },
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Außenwand Schlafen (pessimistisch: Flucht Kniestock)"
     },
     {
       "id": "w-kueche-schlafen",
@@ -284,22 +302,6 @@
       "note": "Wand Flur / WC / Büro (inkl. Türöffnung)"
     },
     {
-      "id": "w-schlafen-gaubenende",
-      "a": {
-        "x": 82.0,
-        "y": 1221.0
-      },
-      "b": {
-        "x": 134.0,
-        "y": 1221.0
-      },
-      "thickness": 12.0,
-      "height": 232,
-      "kind": "exterior",
-      "source": "estimated",
-      "note": "Gaubenende Schlafen"
-    },
-    {
       "id": "w-kniestock-schlafen",
       "a": {
         "x": 135.0,
@@ -310,7 +312,7 @@
         "y": 1345.0
       },
       "thickness": 10.0,
-      "height": 55,
+      "height": 50,
       "kind": "exterior",
       "source": "estimated",
       "note": "Kniestock Schlafen"
@@ -342,26 +344,26 @@
         "y": 1345.0
       },
       "thickness": 10.0,
-      "height": 55,
+      "height": 50,
       "kind": "exterior",
       "source": "estimated",
       "note": "Kniestock Büro"
     },
     {
-      "id": "w-buero-gaubenende",
+      "id": "w-buero-aussen",
       "a": {
-        "x": 666.0,
-        "y": 1164.0
+        "x": 672.0,
+        "y": 992.0
       },
       "b": {
-        "x": 748.0,
-        "y": 1164.0
+        "x": 672.0,
+        "y": 1146.0
       },
-      "thickness": 12.0,
+      "thickness": 24.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Gaubenende Büro"
+      "note": "Außenwand Büro (pessimistisch: Flucht Kniestock)"
     },
     {
       "id": "w-gaube-re",
@@ -371,13 +373,13 @@
       },
       "b": {
         "x": 742.0,
-        "y": 1158.0
+        "y": 968.0
       },
       "thickness": 24.0,
       "height": 232,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Gaubenwand rechts (Treppe, WC, Büro)"
+      "note": "Gaubenwand rechts (Treppe, WC)"
     },
     {
       "id": "w-flur-treppe",
@@ -516,7 +518,7 @@
       "kind": "window",
       "offset": 210.5,
       "width": 201.0,
-      "height": 135,
+      "height": 123.5,
       "sill": 90,
       "swingSide": 1,
       "hinge": "start",
@@ -524,7 +526,7 @@
         "wohnen"
       ],
       "source": "estimated",
-      "note": "2,01 breit; Brüstung geschätzt"
+      "note": "2,01 breit; Brüstung 0,90 angenommen, Heizkörper darunter"
     },
     {
       "id": "o-wohnen-tuer",
@@ -645,7 +647,7 @@
       "kind": "window",
       "offset": 57.0,
       "width": 90.0,
-      "height": 110,
+      "height": 113.5,
       "sill": 100,
       "swingSide": -1,
       "hinge": "start",
@@ -656,11 +658,11 @@
     },
     {
       "id": "o-schlafen-fenster",
-      "wallId": "w-gaube-li",
+      "wallId": "w-schlafen-aussen",
       "kind": "window",
-      "offset": 399.5,
+      "offset": 140.5,
       "width": 95.0,
-      "height": 120,
+      "height": 123.5,
       "sill": 90,
       "swingSide": -1,
       "hinge": "start",
@@ -675,7 +677,7 @@
       "kind": "window",
       "offset": 172.5,
       "width": 105.0,
-      "height": 120,
+      "height": 123.5,
       "sill": 90,
       "swingSide": -1,
       "hinge": "start",
@@ -690,7 +692,7 @@
       "kind": "window",
       "offset": 327.5,
       "width": 105.0,
-      "height": 120,
+      "height": 123.5,
       "sill": 90,
       "swingSide": -1,
       "hinge": "start",
@@ -701,11 +703,11 @@
     },
     {
       "id": "o-buero-fenster",
-      "wallId": "w-gaube-re",
+      "wallId": "w-buero-aussen",
       "kind": "window",
-      "offset": 468.0,
+      "offset": 88.0,
       "width": 120.0,
-      "height": 120,
+      "height": 123.5,
       "sill": 90,
       "swingSide": 1,
       "hinge": "start",
@@ -721,7 +723,7 @@
       "offset": 310.0,
       "width": 48.0,
       "height": 60,
-      "sill": 140,
+      "sill": 120,
       "swingSide": 1,
       "hinge": "start",
       "rooms": [
@@ -953,7 +955,7 @@
       "type": "bedroom",
       "polygon": [
         {
-          "x": 100.0,
+          "x": 140.0,
           "y": 995.0
         },
         {
@@ -970,10 +972,6 @@
         },
         {
           "x": 140.0,
-          "y": 1215.0
-        },
-        {
-          "x": 100.0,
           "y": 1215.0
         }
       ],
@@ -981,7 +979,7 @@
       "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated",
-      "note": "Zimmer 2; Gaube 2,96 breit, Schrägenteil 2,56"
+      "note": "Zimmer 2; pessimistisch rechteckig 2,56 × 3,55 (Plan: Gaube 0,40 breiter – nachmessen)"
     },
     {
       "id": "buero",
@@ -993,12 +991,8 @@
           "y": 980.0
         },
         {
-          "x": 730.0,
+          "x": 660.0,
           "y": 980.0
-        },
-        {
-          "x": 730.0,
-          "y": 1158.0
         },
         {
           "x": 660.0,
@@ -1021,7 +1015,7 @@
       "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated",
-      "note": "Zimmer 1; Gaube 3,20 breit, Schrägenteil 2,50"
+      "note": "Zimmer 1; pessimistisch rechteckig 2,50 × 3,70 (Plan: Gaube 0,70 breiter – nachmessen)"
     },
     {
       "id": "treppenhaus",
@@ -1094,12 +1088,12 @@
         }
       },
       "inwardSide": -1,
-      "kneeHeight": 55,
-      "pitchDeg": 63.0,
+      "kneeHeight": 50,
+      "pitchDeg": 63.7,
       "roomHeight": 232,
       "extent": 90,
       "source": "estimated",
-      "note": "Kniestock wie Schlafzimmer angenommen – nachmessen"
+      "note": "Kniestock ≈ 0,50 angenommen – nachmessen"
     },
     {
       "id": "s-schlafen",
@@ -1118,12 +1112,12 @@
         }
       },
       "inwardSide": -1,
-      "kneeHeight": 55,
-      "pitchDeg": 63.0,
+      "kneeHeight": 50,
+      "pitchDeg": 61.2,
       "roomHeight": 232,
-      "extent": 90,
+      "extent": 100,
       "source": "estimated",
-      "note": "Kniestock ≈ 0,5 m, volle Höhe nach ≈ 0,9 m – aus Fotos geschätzt"
+      "note": "Kniestock ≈ 0,50 m, volle Höhe pessimistisch erst nach 1,00 m – aus Fotos geschätzt"
     },
     {
       "id": "s-buero",
@@ -1134,7 +1128,7 @@
       "line": {
         "a": {
           "x": 660.0,
-          "y": 1158.0
+          "y": 1170.0
         },
         "b": {
           "x": 660.0,
@@ -1142,12 +1136,12 @@
         }
       },
       "inwardSide": 1,
-      "kneeHeight": 55,
-      "pitchDeg": 63.0,
+      "kneeHeight": 50,
+      "pitchDeg": 61.2,
       "roomHeight": 232,
-      "extent": 90,
+      "extent": 100,
       "source": "estimated",
-      "note": "Kniestock ≈ 0,5 m, volle Höhe nach ≈ 0,9 m – aus Fotos geschätzt"
+      "note": "Kniestock ≈ 0,50 m, volle Höhe pessimistisch erst nach 1,00 m – aus Fotos geschätzt"
     }
   ],
   "fixtures": [
@@ -1186,37 +1180,54 @@
       "source": "estimated"
     },
     {
-      "id": "f-kueche-fenster",
-      "name": "Küchenzeile am Fenster mit Spüle",
-      "symbol": "kitchenRun",
-      "x": 130.0,
-      "y": 845.0,
-      "z": 0,
-      "width": 80.0,
-      "depth": 60.0,
-      "height": 90,
-      "rotation": 270,
-      "color": "#e9e6df",
+      "id": "f-kueche-spuele",
+      "name": "Spüle",
+      "symbol": "sink",
+      "x": 143.0,
+      "y": 775.0,
+      "z": 88,
+      "width": 50.0,
+      "depth": 40.0,
+      "height": 5,
+      "rotation": 0,
+      "color": "#cfd4d8",
+      "material": "Edelstahl",
+      "roomId": "kueche",
+      "solid": false,
+      "source": "estimated"
+    },
+    {
+      "id": "f-kueche-ober",
+      "name": "Oberschränke",
+      "symbol": "wallCabinet",
+      "x": 257.0,
+      "y": 762.5,
+      "z": 145,
+      "width": 174.0,
+      "depth": 35.0,
+      "height": 70,
+      "rotation": 0,
+      "color": "#f2f0ec",
       "material": "Einbau",
       "roomId": "kueche",
       "solid": true,
       "source": "estimated"
     },
     {
-      "id": "f-kueche-spuele",
-      "name": "Spüle",
-      "symbol": "sink",
-      "x": 130.0,
-      "y": 845.0,
-      "z": 88,
-      "width": 60.0,
-      "depth": 48.0,
-      "height": 5,
-      "rotation": 270,
-      "color": "#cfd4d8",
-      "material": "Edelstahl",
-      "roomId": "kueche",
-      "solid": false,
+      "id": "f-heizkoerper",
+      "name": "Heizkörper (Nachtspeicher)",
+      "symbol": "radiator",
+      "x": 570.0,
+      "y": 423.0,
+      "z": 10,
+      "width": 200.0,
+      "depth": 20.0,
+      "height": 75,
+      "rotation": 90,
+      "color": "#f4f3ef",
+      "material": "Metall",
+      "roomId": "wohnen",
+      "solid": true,
       "source": "estimated"
     },
     {
@@ -1369,13 +1380,13 @@
       "axis": "x",
       "pos": 1395,
       "values": [
-        100,
+        140,
         396,
         410,
-        730
+        660
       ],
       "source": "estimated",
-      "note": "Schlafen 2,96 | Büro 3,20 (abgeleitet)"
+      "note": "Schlafen 2,56 | Büro 2,50 (pessimistisch rechteckig)"
     }
   ]
 }

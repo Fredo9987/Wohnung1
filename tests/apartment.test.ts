@@ -85,14 +85,14 @@ describe('Wohnungsgeometrie (apartment.json)', () => {
   it('abgeleitete Raummaße entsprechen der Pixelmessung', () => {
     const area = (id: string) => Math.round(polygonArea(apt.rooms.find((r) => r.id === id)!.polygon) / 100) / 100;
     expect(area('wohnen')).toBeCloseTo(13.91, 2);
-    expect(area('schlafen')).toBeCloseTo(9.97, 1);
-    expect(area('buero')).toBeCloseTo(10.5, 1);
+    expect(area('schlafen')).toBeCloseTo(2.56 * 3.55, 2); // pessimistisch rechteckig
+    expect(area('buero')).toBeCloseTo(2.5 * 3.7, 2);
     expect(area('kueche')).toBeCloseTo(4.92, 1);
   });
 
   it('Wohnfläche ist plausibel', () => {
     const total = apt.rooms.filter((r) => r.furnishable && r.type !== 'balcony').reduce((a, r) => a + polygonArea(r.polygon), 0) / 10000;
-    expect(total).toBeGreaterThan(45);
+    expect(total).toBeGreaterThan(44);
     expect(total).toBeLessThan(60);
   });
 

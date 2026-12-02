@@ -36,6 +36,7 @@ export const CATALOG: CatalogEntry[] = [
   c('pouf', 'Pouf / Hocker', 'Sessel', 'roundTable', 50, 50, 42, '#c9b79c', 'Strick'),
   // Betten
   c('bed-180', 'Doppelbett 180 × 200', 'Betten', 'bed', 190, 210, 95, '#d8d2c8', 'Holz', { params: { mattressWidth: 180, mattressLength: 200, headboard: 6 } }),
+  c('bed-160-slim', 'Bett 160 × 200 schmaler Rahmen (164 × 206)', 'Betten', 'bed', 164, 206, 90, '#d8d2c8', 'Holz', { params: { mattressWidth: 160, mattressLength: 200, headboard: 3 } }),
   c('bed-160', 'Doppelbett 160 × 200', 'Betten', 'bed', 170, 210, 95, '#d8d2c8', 'Holz', { params: { mattressWidth: 160, mattressLength: 200, headboard: 6 } }),
   c('bed-140', 'Bett 140 × 200', 'Betten', 'bed', 150, 210, 90, '#d8d2c8', 'Holz', { params: { mattressWidth: 140, mattressLength: 200, headboard: 6 } }),
   c('bed-90', 'Einzelbett 90 × 200', 'Betten', 'bed', 98, 208, 85, '#d8d2c8', 'Holz', { params: { mattressWidth: 90, mattressLength: 200, headboard: 5 } }),
@@ -43,6 +44,7 @@ export const CATALOG: CatalogEntry[] = [
   // Kleiderschränke
   c('wardrobe-200', 'Kleiderschrank 200 × 60', 'Kleiderschränke', 'wardrobe', 200, 60, 220, '#ece8e1', 'Holzwerkstoff', { params: { doors: 4 } }),
   c('wardrobe-150', 'Kleiderschrank 150 × 60', 'Kleiderschränke', 'wardrobe', 150, 60, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 3 } }),
+  c('wardrobe-80', 'Kleiderschrank 80 × 58', 'Kleiderschränke', 'wardrobe', 80, 58, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
   c('wardrobe-100', 'Kleiderschrank 100 × 58', 'Kleiderschränke', 'wardrobe', 100, 58, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
   c('wardrobe-knee', 'Kniestockschrank 120 × 50', 'Kleiderschränke', 'wardrobe', 120, 50, 90, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
   c('wardrobe-slope', 'Schrank niedrig 200 × 60 × 140', 'Kleiderschränke', 'wardrobe', 200, 60, 140, '#ece8e1', 'Holzwerkstoff', { params: { doors: 4 } }),
@@ -78,6 +80,7 @@ export const CATALOG: CatalogEntry[] = [
   c('dining-round-100', 'Esstisch rund Ø 100', 'Esstische', 'roundTable', 100, 100, 75, '#d6c2a3', 'Eiche'),
   c('bistro-70', 'Bistrotisch 70 × 70', 'Esstische', 'diningTable', 70, 70, 75, '#e8e4dc', 'Holz', { params: { chairs: 0 } }),
   c('coffee-table', 'Couchtisch 110 × 60', 'Esstische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
+  c('coffee-lift', 'Couchtisch Lift 100 × 60 (auch zum Essen)', 'Esstische', 'diningTable', 100, 60, 45, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
   c('coffee-90', 'Couchtisch 90 × 55', 'Esstische', 'diningTable', 90, 55, 42, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
   c('coffee-round', 'Couchtisch rund Ø 80', 'Esstische', 'roundTable', 80, 80, 40, '#cdb594', 'Eiche'),
   // Stühle
@@ -87,6 +90,7 @@ export const CATALOG: CatalogEntry[] = [
   // Regale
   c('shelf-kallax-4x4', 'Regal 147 × 39 (4 × 4)', 'Regale', 'shelf', 147, 39, 147, '#f1efea', 'Holzwerkstoff', { params: { columns: 4 } }),
   c('shelf-kallax-2x4', 'Regal 77 × 39 (2 × 4)', 'Regale', 'shelf', 77, 39, 147, '#f1efea', 'Holzwerkstoff', { params: { columns: 2 } }),
+  c('shelf-140x35', 'Regal 140 × 35', 'Regale', 'shelf', 140, 35, 180, '#e9e2d6', 'Holz', { params: { columns: 4 } }),
   c('shelf-low', 'Regal niedrig 147 × 39 × 77', 'Regale', 'shelf', 147, 39, 77, '#f1efea', 'Holzwerkstoff', { params: { columns: 4 } }),
   c('bookcase', 'Bücherregal 80 × 28 × 202', 'Regale', 'shelf', 80, 28, 202, '#e9e2d6', 'Holz', { params: { columns: 2 } }),
   c('wall-shelf', 'Wandregal 100 × 25 (hängend)', 'Regale', 'shelf', 100, 25, 30, '#d6c2a3', 'Eiche', { z: 140, params: { columns: 1 } }),

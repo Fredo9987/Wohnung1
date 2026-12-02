@@ -20,6 +20,7 @@ const EMOJI: Record<Issue['kind'], string> = {
   window: '🪟',
   walkway: '🚶',
   clearance: '↔️',
+  radiator: '🔥',
 };
 
 const num = (m: string) => m.match(/(\d+(?:,\d+)?) cm/)?.[1];
@@ -52,6 +53,8 @@ export function shortHint(i: Issue, it: FurnitureItem, others: FurnitureItem[], 
       return 'Verdeckt das Fenster';
     case 'walkway':
       return `Laufweg zu eng (${num(i.message) ?? '?'} cm)`;
+    case 'radiator':
+      return 'Heizkörper nicht zustellen (15 cm frei)';
     case 'clearance':
       return `Zu wenig Platz davor (${num(i.message) ?? '?'} cm)`;
   }
@@ -59,7 +62,7 @@ export function shortHint(i: Issue, it: FurnitureItem, others: FurnitureItem[], 
 
 const rank = { error: 3, warning: 2, info: 1 } as const;
 
-export default function ItemHint() {
+export default function ItemHint({ fixed = false }: { fixed?: boolean }) {
   const it = useStore(selectedItem);
   const items = useStore(activeItems);
   const view = useStore((s) => s.view);
@@ -106,7 +109,8 @@ export default function ItemHint() {
   const sx = view.x + ((Math.min(...xs) + Math.max(...xs)) / 2) * view.scale;
   const vp = useStore.getState().viewport;
   const rawY = view.y + Math.min(...ys) * view.scale - (skin === 'app' ? 58 : 50);
-  const sy = skin === 'app' ? Math.min(rawY, vp.h - 240) : rawY;
+  const sy = fixed ? (skin === 'app' ? 104 : 44) : skin === 'app' ? Math.min(rawY, vp.h - 240) : rawY;
+  const sxx = fixed ? vp.w / 2 : sx;
   const key = `${it.id}-${top?.kind ?? ''}-${tone}`;
 
   if (skin === 'cad')
@@ -120,7 +124,7 @@ export default function ItemHint() {
           tone === 'ok' && 'border-emerald-500/50 bg-white text-emerald-700 dark:bg-neutral-900 dark:text-emerald-300',
           tone === 'info' && 'border-sky-500/40 bg-white text-sky-800 dark:bg-neutral-900 dark:text-sky-200',
         )}
-        style={{ left: sx, top: Math.max(4, sy + 16), transform: 'translateX(-50%)' }}
+        style={{ left: sxx, top: Math.max(4, sy + 16), transform: 'translateX(-50%)' }}
       >
         {tone === 'error' ? '✕ ' : tone === 'warning' ? '△ ' : tone === 'ok' ? '✓ ' : 'ⓘ '}
         {text}
@@ -137,7 +141,7 @@ export default function ItemHint() {
         tone === 'ok' && 'bg-[#dcf7ea] text-[#1c7a55]',
         tone === 'info' && 'bg-[#fff0e6] text-[#b4552f]',
       )}
-      style={{ left: sx, top: Math.max(6, sy), transform: 'translateX(-50%)' }}
+      style={{ left: sxx, top: Math.max(6, sy), transform: 'translateX(-50%)' }}
     >
       <span className="mr-1.5">{emoji}</span>
       {text}

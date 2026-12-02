@@ -19,32 +19,37 @@ function build(variantKey: string, specs: Spec[]): FurnitureItem[] {
 }
 
 // Gemeinsame Bausteine ------------------------------------------------------
-// Wohnzimmer innen x 210–580, y 224–600; Dachschräge an der linken Wand (Kniestock 1,48 m).
+// Wohnzimmer innen x 210–580, y 224–600; Schräge an der linken Wand (Kniestock 1,48 m);
+// Heizkörper unter dem Fenster (x 560–580, y 323–523) – davor 15 cm frei, deshalb kein Esstisch.
 const livingTv: Spec[] = [
   ['lowboard-120', 272, 243, 0, { name: 'TV-Board' }],
-  ['tv-48', 272, 240, 0, { name: 'Fernseher 48″' }],
+  ['tv-55', 272, 240, 0, { name: 'Fernseher 55″' }],
 ];
-const livingDining: Spec[] = [
-  ['bistro-70', 545, 385, 0, { name: 'Esstisch 70 × 70' }],
-  ['chair', 545, 323, 0],
-  ['chair', 545, 447, 180],
+const livingSofa = (color: string): Spec[] => [
+  ['corner-220', 320, 515, 180, { name: 'Ecksofa 220 × 170', color }],
+  ['coffee-lift', 375, 435, 0, { name: 'Couchtisch Lift 100 × 60' }],
 ];
 const balconyCafe: Spec[] = [
-  ['balcony-table', 430, 80, 0],
+  ['balcony-table', 430, 80, 0, { name: 'Bistrotisch' }],
   ['balcony-chair', 370, 80, 270],
   ['balcony-chair', 490, 80, 90],
   ['plant-small', 305, 25, 0],
   ['plant-small', 555, 25, 0],
 ];
-const hall: Spec[] = [['hall-wardrobe', 541, 730, 90]];
-const bedroom160: Spec[] = [
-  ['bed-160', 291, 1165, 90, { name: 'Bett 160 × 200' }],
-  ['nightstand', 376, 1272.5, 90, { name: 'Nachttisch (Giebelseite)' }],
-  ['wardrobe-100', 150, 1024, 0, { name: 'Kleiderschrank' }],
+const hall: Spec[] = [['hall-wardrobe', 541, 730, 90, { name: 'Garderobenschrank' }]];
+// Schlafzimmer innen x 140–396, y 995–1350 (pessimistisch rechteckig); Schräge ab y 1215 an x = 140.
+const bedroom: Spec[] = [
+  ['bed-160-slim', 293, 1213, 90, { name: 'Bett 160 × 200' }],
+  ['nightstand', 376, 1317.5, 90, { name: 'Nachttisch (Giebelseite)' }],
+  ['nightstand-small', 381, 1113.5, 90, { name: 'Nachttisch (Türseite)' }],
+  ['wardrobe-100', 195, 1024, 0, { name: 'Kleiderschrank 100' }],
 ];
-const officeBase: Spec[] = [
-  ['desk-140', 695, 1075, 90, { name: 'Schreibtisch am Gaubenfenster' }],
-  ['office-chair', 625, 1075, 90],
+// Arbeitszimmer innen x 410–660, y 980–1350; Schräge ab y 1170 an x = 660.
+const officeDesks: Spec[] = [
+  ['desk-140', 625, 1075, 90, { name: 'Schreibtisch am Fenster' }],
+  ['office-chair', 555, 1075, 90],
+  ['desk-120', 475, 1315, 180, { name: 'Schreibtisch am Giebelfenster', depth: 70 }],
+  ['office-chair', 475, 1245, 0],
 ];
 
 export function presetLayouts(): Layout[] {
@@ -60,89 +65,73 @@ export function presetLayouts(): Layout[] {
   });
 
   return [
-    L('modern', '1 · Modern & gemütlich', 'Ecksofa unter der Schräge, Essplatz am Fenster, Gästesofa und E-Piano im Arbeitszimmer.', [
+    L('modern', '1 · Modern & gemütlich', 'Ecksofa unter der Schräge, Lift-Couchtisch statt Esstisch (Heizkörper), zwei Arbeitsplätze und Gästesofa im Büro.', [
       ['rug-160x230', 360, 440, 0, { color: '#d9cfc0' }],
-      ['corner-220', 320, 515, 180, { name: 'Ecksofa 220 × 170' }],
-      ['coffee-90', 375, 437.5, 0],
+      ...livingSofa('#7f8790'),
       ...livingTv,
-      ...livingDining,
-      ['plant-medium', 235, 300, 0],
+      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
       ['reading-lamp', 232, 410, 0],
       ...balconyCafe,
-      ...bedroom160,
-      ['dresser-80', 185, 1330, 180, { name: 'Kommode niedrig (unter Schräge)', height: 45 }],
-      ...officeBase,
-      ['desk-120', 475, 1315, 180, { name: 'Schreibtisch am Giebelfenster', depth: 70 }],
-      ['chair', 475, 1255, 0],
-      ['sofa-bed', 582.5, 1250, 90, { name: 'Gäste-Schlafsofa' }],
-      ['keyboard-88', 427.5, 1135, 270, { name: 'E-Piano' }],
+      ...bedroom,
+      ...officeDesks,
+      ['shelf-140x35', 427.5, 1130, 270, { name: 'Regal an der Trennwand' }],
+      ['sofa-bed', 587.5, 1252, 90, { name: 'Gäste-Schlafsofa' }],
       ...hall,
     ]),
 
-    L('minimal', '2 · Minimalistisch & platzsparend', 'Flaches Sofa, runder Couchtisch, viel freie Fläche; schmales Bett.', [
+    L('minimal', '2 · Minimalistisch & platzsparend', 'Flaches Sofa, runder Couchtisch, viel freie Fläche; ein großer Arbeitsplatz.', [
       ['sofa-3-low', 315, 552.5, 180, { name: 'Sofa flach' }],
-      ['rug-round', 330, 440, 0],
-      ['coffee-round', 330, 440, 0, { name: 'Couchtisch rund' }],
-      ...livingTv,
-      ...livingDining,
-      ['plant-small', 235, 300, 0],
-      ['balcony-chair', 400, 60, 180],
-      ['balcony-chair', 470, 60, 180],
-      ['plant-medium', 310, 40, 0],
-      ['bed-140', 291, 1160, 90, { name: 'Bett 140 × 200' }],
-      ['nightstand-small', 381, 1255, 90],
-      ['wardrobe-100', 150, 1024, 0, { name: 'Kleiderschrank' }],
-      ...officeBase,
-      ['shelf-low', 429.5, 1145, 270, { name: 'Regal niedrig' }],
+      ['rug-round', 340, 430, 0],
+      ['coffee-round', 340, 430, 0, { name: 'Couchtisch rund' }],
+      ['lowboard-120', 272, 243, 0, { name: 'TV-Board' }],
+      ['tv-48', 272, 240, 0, { name: 'Fernseher 48″' }],
+      ['plant-medium', 550, 260, 0],
+      ['balcony-table', 430, 80, 0, { name: 'Bistrotisch' }],
+      ['balcony-chair', 370, 80, 270],
+      ['balcony-chair', 490, 80, 90],
+      ['bed-160-slim', 293, 1213, 90, { name: 'Bett 160 × 200' }],
+      ['nightstand-small', 381, 1317.5, 90],
+      ['wardrobe-80', 185, 1024, 0, { name: 'Kleiderschrank 80' }],
+      ['desk-160', 620, 1075, 90, { name: 'Schreibtisch 160 am Fenster' }],
+      ['office-chair', 545, 1075, 90],
+      ['shelf-low', 429.5, 1140, 270, { name: 'Regal niedrig' }],
       ...hall,
     ]),
 
-    L('studio', '3 · Homeoffice, Gaming & Musik', 'Gaming-Platz am Gaubenfenster, Studiotisch am Giebel, Keyboard an der Trennwand.', [
+    L('studio', '3 · Homeoffice, Gaming & Musik', 'Gaming-Platz am Fenster, Keyboard an der Trennwand, Musik-Arbeitsplatz am Giebel.', [
       ['rug-160x230', 360, 440, 0, { color: '#c9ccc8' }],
-      ['corner-220', 320, 515, 180, { name: 'Ecksofa 220 × 170', color: '#5e646c' }],
-      ['coffee-90', 375, 437.5, 0],
-      ['lowboard-120', 272, 243, 0, { name: 'TV-Board' }],
-      ['tv-55', 272, 240, 0, { name: 'Fernseher 55″' }],
-      ...livingDining,
+      ...livingSofa('#5e646c'),
+      ...livingTv,
+      ['plant-medium', 550, 260, 0],
       ['lounger', 380, 42.5, 90, { name: 'Sonnenliege' }],
       ['plant-medium', 555, 30, 0],
-      ...bedroom160,
-      ['dresser-80', 185, 1330, 180, { name: 'Kommode niedrig (unter Schräge)', height: 45 }],
-      ['desk-160', 690, 1070, 90, { name: 'Gaming-/Arbeitstisch 160 × 80' }],
-      ['gaming-chair', 615, 1070, 90],
-      ['studio-desk', 495, 1310, 180, { name: 'Studiotisch' }],
+      ...bedroom,
+      ['desk-160', 620, 1075, 90, { name: 'Gaming-/Arbeitstisch 160 × 80' }],
+      ['gaming-chair', 545, 1075, 90],
+      ['studio-desk', 495, 1310, 180, { name: 'Studiotisch', width: 150 }],
       ['office-chair', 495, 1240, 0, { name: 'Studiostuhl' }],
-      ['keyboard-88', 427.5, 1140, 270, { name: 'Keyboard 88' }],
-      ['guitar-stand', 600, 1320, 0],
+      ['keyboard-88', 427.5, 1130, 270, { name: 'Keyboard 88' }],
+      ['guitar-stand', 600, 1240, 0],
       ...hall,
     ]),
 
-    L('cats', '4 · Stauraum & katzenfreundlich', 'Kniestockschränke unter den Schrägen, Regale, Kratzbäume, Katzenklo im Bad.', [
+    L('cats', '4 · Stauraum & katzenfreundlich', 'Kratzbaum am Fenster zur Balkonecke, Katzenklo im Bad, Regale, Kniestock-Stauraum.', [
       ['sofa-3', 320, 552.5, 180, { name: 'Sofa' }],
       ['wardrobe-knee', 235, 390, 270, { name: 'Kniestockschrank' }],
-      ['coffee-90', 385, 440, 0],
+      ['coffee-lift', 385, 435, 0, { name: 'Couchtisch Lift 100 × 60' }],
       ...livingTv,
       ['shelf-kallax-2x4', 560.5, 561.5, 90, { name: 'Regal 2 × 4' }],
-      ['cat-tree-large', 550, 275, 0, { name: 'Kratzbaum am Fenster' }],
-      ['bistro-70', 545, 395, 0, { name: 'Esstisch 70 × 70' }],
-      ['chair', 545, 333, 0],
-      ['chair', 545, 457, 180],
+      ['cat-tree-large', 550, 275, 0, { name: 'Kratzbaum (Ecke zum Balkon)' }],
       ['cat-bed', 240, 480, 0, { name: 'Katzenbett' }],
-      ['balcony-table', 430, 80, 0],
+      ['balcony-table', 430, 80, 0, { name: 'Bistrotisch' }],
       ['balcony-chair', 370, 80, 270],
       ['cat-bed', 520, 40, 0, { name: 'Katzen-Sonnenplatz (Netz am Geländer!)' }],
       ['litter-box', 200, 635, 0, { name: 'Katzenklo' }],
       ['cat-feeding', 190, 960, 180, { name: 'Futterstation' }],
-      ...bedroom160,
-      ['dresser-120', 205, 1330, 180, { name: 'Kniestock-Kommode', depth: 40, height: 45 }],
-      ['cat-tree-small', 330, 1320, 0],
-      ...officeBase,
-      ['shelf-kallax-4x4', 429.5, 1145, 270, { name: 'Regalwand 4 × 4' }],
-      ['wardrobe-knee', 635, 1230, 90, { name: 'Kniestockschrank', height: 45 }],
-      ['dresser-80', 635, 1320, 90, { name: 'Kniestock-Kommode', width: 60, depth: 50, height: 45 }],
-      ['cat-tree-ceiling', 565, 1005, 0, { name: 'Kratzbaum (raumhoch)', height: 228 }],
-      ['desk-120', 490, 1315, 180, { name: 'Schreibtisch am Giebelfenster', depth: 70 }],
-      ['chair', 490, 1255, 0],
+      ...bedroom,
+      ...officeDesks,
+      ['shelf-140x35', 427.5, 1130, 270, { name: 'Regal an der Trennwand' }],
+      ['cat-tree-small', 585, 1200, 0, { name: 'Kratzbaum klein' }],
       ...hall,
     ]),
   ];

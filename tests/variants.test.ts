@@ -29,15 +29,23 @@ describe('Einrichtungsvarianten', () => {
       }
     });
   }
-  it('Arbeitszimmer enthält Schreibtisch und Musik; Variante 1 zusätzlich ein Gästesofa', () => {
-    for (const id of ['preset-modern', 'preset-studio']) {
+  it('Büro: zwei Arbeitsplätze + Gästesofa (Variante 1), Musik-Equipment (Variante 3)', () => {
+    const roomItems = (id: string) => {
       const l = layouts.find((x) => x.id === id)!;
       const r = validate(apt, l.items, { minWalkway: 60, standingHeight: 200 });
-      const inOffice = l.items.filter((i) => r.roomOf.get(i.id) === 'buero');
-      expect(inOffice.some((i) => i.symbol === 'desk' || i.symbol === 'studioDesk')).toBe(true);
-      expect(inOffice.some((i) => i.category === 'Musikstudio')).toBe(true);
+      return l.items.filter((i) => r.roomOf.get(i.id) === 'buero');
+    };
+    const modern = roomItems('preset-modern');
+    expect(modern.filter((i) => i.symbol === 'desk').length).toBe(2);
+    expect(modern.some((i) => i.catalogId === 'sofa-bed')).toBe(true);
+    const studio = roomItems('preset-studio');
+    expect(studio.some((i) => i.category === 'Musikstudio')).toBe(true);
+  });
+
+  it('kein Möbel steht vor dem Heizkörper', () => {
+    for (const l of layouts) {
+      const r = validate(apt, l.items, { minWalkway: 60, standingHeight: 200 });
+      expect(r.issues.filter((i) => i.kind === 'radiator')).toEqual([]);
     }
-    const modern = layouts.find((x) => x.id === 'preset-modern')!;
-    expect(modern.items.some((i) => i.catalogId === 'sofa-bed')).toBe(true);
   });
 });

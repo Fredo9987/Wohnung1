@@ -50,6 +50,9 @@ interface State {
   toast: string | null;
   /** Oberfläche: 'cad' (Computer) oder 'app' (iPhone, verspielt). */
   skin: 'cad' | 'app';
+  /** 2D-Grundriss oder 3D-Ansicht. */
+  mode3d: boolean;
+  setMode3d: (b: boolean) => void;
   /** Kurzer Erfolgs-Hinweis an einem Möbel (z. B. „Passt!“). */
   flash: { itemId: string; text: string; at: number } | null;
   setSkin: (s: 'cad' | 'app') => void;
@@ -159,6 +162,8 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   skin: typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches ? 'cad' : 'app',
   flash: null,
+  mode3d: false,
+  setMode3d: (mode3d) => set({ mode3d, tool: 'select', pendingMeasure: null }),
   setSkin: (skin) => set({ skin }),
   setFlash: (f) => set({ flash: f ? { ...f, at: Date.now() } : null }),
 
@@ -397,10 +402,9 @@ export function stretchProject(d: Project, axis: 'x' | 'y', a: number, b: number
     mv(s.line.b);
   }
   for (const f of apt.fixtures) {
-    const c = { x: f.x, y: f.y };
-    mv(c);
-    f.x = c.x;
-    f.y = c.y;
+    // Einbauten wandern mit, wenn sie an der verschobenen Kante anliegen (z. B. Heizkörper an der Wand)
+    const ext = Math.abs(Math.cos((f.rotation * Math.PI) / 180)) > 0.5 === (axis === 'x') ? f.width / 2 : f.depth / 2;
+    if (f[axis] + ext > at) f[axis] += delta;
   }
   for (const dl of apt.dimensionLines ?? []) {
     if (dl.axis === axis) dl.values = dl.values.map((v) => (v > at ? v + delta : v));

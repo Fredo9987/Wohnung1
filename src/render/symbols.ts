@@ -330,6 +330,18 @@ export function symbolPrims(kind: SymbolKind, w: number, d: number, o: SymbolOpt
       out.push({ t: 'circle', x: 0, y: 3, r: Math.min(w, d) * 0.3, fill: 'transparent', stroke: line, sw: 1.2 });
       break;
     }
+    case 'wallCabinet': {
+      out.push({ t: 'rect', x: x0, y: y0, w, h: d, r: 0, fill: 'transparent', stroke: line, sw: 1, dash: [5, 4] });
+      out.push({ t: 'line', pts: [x0, y0, w / 2, d / 2], stroke: line, sw: 0.6, dash: [5, 4] });
+      break;
+    }
+    case 'radiator': {
+      out.push(base(2, o.dark ? '#5a5d63' : '#f4f3ef'));
+      const n = Math.max(3, Math.round(w / 8));
+      for (let i = 1; i < n; i++) out.push({ t: 'line', pts: [x0 + (w * i) / n, y0 + 2, x0 + (w * i) / n, d / 2 - 2], stroke: line, sw: 0.7 });
+      out.push({ t: 'rect', x: x0, y: d / 2, w, h: 15, r: 0, fill: 'rgba(240,120,80,0.10)', stroke: 'rgba(240,120,80,0.5)', sw: 0.8, dash: [3, 3] });
+      break;
+    }
     case 'stairs': {
       out.push({ t: 'rect', x: x0, y: y0, w, h: d, r: 0, fill: c, stroke: strong, sw: 1 });
       const steps = Math.max(2, Math.round(d / 27));

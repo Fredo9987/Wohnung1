@@ -24,7 +24,7 @@ export function InstallHint() {
   const [hidden, setHidden] = useState(() => getFlag('wp.installHint') || isStandalone() || !isIos());
   if (hidden) return null;
   return (
-    <div className="fade-up absolute inset-x-3 top-3 z-30 flex items-center gap-3 rounded-[22px] bg-white/95 p-3 shadow-[0_10px_30px_rgba(80,60,140,0.18)] dark:bg-[#2a2738]">
+    <div className="fade-up absolute inset-x-3 bottom-20 z-30 flex items-center gap-3 rounded-[22px] bg-white/95 p-3 shadow-[0_10px_30px_rgba(80,60,140,0.18)] dark:bg-[#2a2738]">
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-pastel-lilac text-2xl">📲</div>
       <div className="min-w-0 flex-1 text-[13px] leading-snug text-[#3d3652] dark:text-[#e9e4ff]">
         <b>Als App installieren:</b> unten auf <span className="whitespace-nowrap">Teilen ⬆︎</span> tippen, dann <b>„Zum Home-Bildschirm“</b>.

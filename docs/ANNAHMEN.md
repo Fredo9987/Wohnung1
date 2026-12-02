@@ -34,38 +34,42 @@ Die Konsistenz dieser Ketten und ihre Übereinstimmung mit der Geometrie werden 
 
 | Raum | Breite | Tiefe | Fläche |
 |---|---|---|---|
-| Schlafzimmer | 2,96 (Gaube) / 2,56 (Schrägenteil) | 3,55 (2,20 + 1,35) | 9,97 m² |
-| Arbeitszimmer | 3,20 (Gaube) / 2,50 (Schrägenteil) | 3,70 (1,78 + 1,92) | 10,50 m² |
+| Schlafzimmer | **2,56** (pessimistisch rechteckig; Plan zeigt Gaube 0,40 breiter) | 3,55 (2,20 + 1,35 mit Schräge) | 9,09 m² |
+| Arbeitszimmer | **2,50** (pessimistisch rechteckig; Plan zeigt Gaube 0,70 breiter) | 3,70 (1,90 + 1,80 mit Schräge) | 9,25 m² |
 | Küche | 2,44 oben / 1,97 | 2,33 | 4,92 m² |
 | Bad | 2,31 | 1,24 | 2,86 m² |
 | WC | 1,57 | 0,80 | 1,26 m² |
 | Flur | 1,77 (oben) | ≈ 3,5 | 7,35 m² |
 
-Wohnfläche ohne Balkon ≈ 51 m² (Grundfläche); die App berechnet zusätzlich die Wohnfläche nach WoFlV unter den Schrägen.
+Grundfläche ohne Balkon ≈ 48,6 m² (pessimistisch); die App berechnet zusätzlich die Wohnfläche nach WoFlV unter den Schrägen.
 
 ## Dachschrägen
 
 | Raum | Kniestock | Volle Höhe nach | Raumhöhe | Neigung (abgeleitet) | Quelle |
 |---|---|---|---|---|---|
 | Wohnzimmer (linke Wand hinter der Couch) | ≈ 1,48 m | 0,59 m | ≈ 2,32 m | ≈ 55° | Fotos + Normmaße (Tür 1,97, Balkontür 2,135) |
-| Schlafzimmer (außen, Giebelseite, y 12,15–13,50) | ≈ 0,55 m | ≈ 0,90 m | 2,32 m | ≈ 63° | Fotos |
-| Arbeitszimmer (außen, Giebelseite, y 11,58–13,50) | ≈ 0,55 m | ≈ 0,90 m | 2,32 m | ≈ 63° | Fotos |
-| Bad (Wannenseite) | ≈ 0,55 m (wie Schlafzimmer angenommen) | ≈ 0,90 m | 2,32 m | – | Annahme |
+| Schlafzimmer (außen, Giebelseite, y 12,15–13,50) | ≈ 0,50 m | **1,00 m** (pessimistisch) | 2,32 m | ≈ 61° | Fotos |
+| Arbeitszimmer (außen, Giebelseite, y 11,70–13,50) | ≈ 0,50 m | **1,00 m** (pessimistisch) | 2,32 m | ≈ 61° | Fotos |
+| Bad (Wannenseite) | ≈ 0,50 m (angenommen) | ≈ 0,90 m | 2,32 m | – | Annahme |
 
 Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb der Gauben.
 
 ## Weitere Annahmen
 
 - Raumhöhe überall 2,32 m (im Wohnzimmer aus Fotos ermittelt, für andere Räume übernommen).
-- Fensterbrüstungen 0,90 m (Küche 1,00, WC 1,40) geschätzt; Festverglasung neben der Balkontür bodentief.
+- **Grundregel: Bei Unsicherheit immer die kleinere Zahl (pessimistisch planen).**
+- Fensterbrüstungen 0,90 m (Küche 1,00, WC 1,20), Sturz 2,135 m; Festverglasung neben der Balkontür bodentief.
+- **Heizkörper Wohnzimmer** unter dem Fenster: 2,00 × 0,20 × 0,75 m, Unterkante 0,10 m. Davor ≥ 15 cm frei – deshalb kein Esstisch im Wohnzimmer, stattdessen ein Lift-Couchtisch. Weitere Heizkörper (unter den Schrägen in Schlafen/Büro) sind noch nicht eingezeichnet.
 - Türbreiten = Rohbaumaße aus dem Plan (Wohnzimmer 0,885; sonst 0,62–0,80 aus Pixelmessung).
-- Einbauküche als L-Form: Zeile an der Bad-Wand mit Kochfeld, Schenkel am Fenster mit Spüle (aus Foto und Exposé; Längen geschätzt). Kein Hochschrank modelliert.
+- Einbauküche: eine Zeile 2,44 × 0,60 an der Bad-Wand (Spüle, Kochfeld), Oberschränke 1,74 m (Unterkante 1,45). Kein Hochschrank modelliert. Platz für Siebträger + Mühle (≈ 0,60 m Arbeitsfläche) noch offen.
 - Treppe vereinfacht als gerader Lauf dargestellt (im Original gewendelt); das Treppenhaus ist nicht möblierbar.
 - Abseiten hinter den Kniestockwänden sind nicht als Raum modelliert.
 
 ## Nachmessen (Priorität)
 
 1. Balkontür-Anlage: Plan 1,51 vs. Foto ≈ 1,76 (aktuell 1,76 = 0,82 fest + 0,94 Flügel).
+1. Sind Schlaf-/Arbeitszimmer rechteckig oder mit Gauben-Versprung (0,40 / 0,70 m)?
+1. Heizkörper: genaue Maße im Wohnzimmer, weitere Heizkörper in allen Räumen.
 2. Wohnzimmer: Ecke → Flurtür 2,32 (± 5 cm).
 3. Kniestockhöhe und Schrägentiefe in Schlafzimmer, Arbeitszimmer und Bad.
 4. Raumtiefen Schlafzimmer und Arbeitszimmer.

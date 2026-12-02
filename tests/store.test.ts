@@ -64,10 +64,11 @@ describe('Store', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBe(380);
     expect(p.apartment.walls.find((w) => w.id === 'w-wohnen-re')!.a.x).toBeCloseTo(602);
     expect(p.apartment.dimensionLines!.find((d) => d.id === 'd-oben')!.values).toEqual([180, 210, 590, 614]);
-    const table = p.layouts[0].items.find((i) => i.catalogId === 'bistro-70')!;
+    const table = p.layouts[0].items.find((i) => i.catalogId === 'coffee-lift')!;
     expect(table.x).toBe(before.find((b) => b.id === table.id)!.x); // links der Kante: bleibt
     const wc = p.apartment.fixtures.find((f) => f.id === 'f-wc')!;
     expect(wc.x).toBeCloseTo(715); // rechts der Kante: wandert mit
+    expect(p.apartment.fixtures.find((f) => f.id === 'f-heizkoerper')!.x).toBeCloseTo(580); // Heizkörper bleibt an der Wand
     const fenster = p.apartment.openings.find((o) => o.id === 'o-wohnen-fenster')!;
     expect(fenster.offset).toBeCloseTo(210.5);
     const r = validate(p.apartment, p.layouts[0].items, p.settings);

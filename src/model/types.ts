@@ -189,6 +189,8 @@ export type SymbolKind =
   | 'shower'
   | 'bathtub'
   | 'washer'
+  | 'wallCabinet'
+  | 'radiator'
   | 'stairs';
 
 export type HeightSource = 'measured' | 'default' | 'unknown';

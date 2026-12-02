@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import PlanCanvas, { animateView, centerOn, fitView, zoomCenter } from './editor/PlanCanvas';
 import { selectedItem, useStore, type Sheet } from './store/useStore';
 import { useValidation } from './editor/validation';
@@ -8,6 +8,29 @@ import PropertiesPanel, { ItemQuickActions, selectionTitle } from './ui/Properti
 import { CustomFurnitureDialog, FurnitureList, GeometryEditor, HelpPanel, IssuesPanel, ProjectPanel, VariantsPanel, ViewPanel } from './ui/Panels';
 import { BottomSheet, IconButton, cx } from './ui/components';
 import ItemHint from './ui/ItemHint';
+
+const Scene3D = lazy(() => import('./view3d/Scene3D'));
+
+function Loading3D({ pastel }: { pastel: boolean }) {
+  return <div className={cx('absolute inset-0 flex items-center justify-center text-sm', pastel ? 'text-[#8a83a0]' : 'font-mono text-neutral-500')}>{pastel ? '✨ 3D wird geladen …' : '3D wird geladen …'}</div>;
+}
+
+function ModeSwitch({ pastel }: { pastel: boolean }) {
+  const mode3d = useStore((s) => s.mode3d);
+  const set = useStore((s) => s.setMode3d);
+  const btn = (on: boolean) =>
+    cx('spring px-3 font-bold', pastel ? 'h-9 rounded-full text-[13px]' : 'h-7 rounded font-mono text-[11.5px]', on ? (pastel ? 'bg-accent text-white shadow' : 'bg-neutral-900 text-white dark:bg-white dark:text-black') : pastel ? 'text-[#8a83a0]' : 'text-neutral-500');
+  return (
+    <div className={cx('flex shrink-0 items-center p-0.5', pastel ? 'rounded-full bg-white shadow-[0_4px_14px_rgba(80,60,140,0.12)] dark:bg-[#2a2738]' : 'rounded-md border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-800')}>
+      <button type="button" className={btn(!mode3d)} onClick={() => set(false)}>
+        2D
+      </button>
+      <button type="button" className={btn(mode3d)} onClick={() => set(true)}>
+        3D
+      </button>
+    </div>
+  );
+}
 import { Rulers, StatusBar } from './ui/CadOverlay';
 import { CoachTips, InstallHint } from './ui/AppExtras';
 import { IconExpand, IconFit, IconMinus, IconPlus, IconRedo, IconRuler, IconShrink, IconUndo, IconWarn, IconTrash, IconHelp } from './ui/icons';
@@ -93,6 +116,7 @@ export default function App() {
   const measurements = useStore((s) => s.measurements.length);
   const pendingMeasure = useStore((s) => s.pendingMeasure);
   const validation = useValidation();
+  const mode3d = useStore((s) => s.mode3d);
   const errorCount = validation.issues.filter((i) => i.severity === 'error').length;
   const warnCount = validation.issues.filter((i) => i.severity === 'warning').length;
   useStore((s) => s.project); // für Titel-Aktualisierung
@@ -193,6 +217,7 @@ export default function App() {
             <button type="button" onClick={() => setSheet('variants')} className="rounded-xl bg-black/[0.05] px-3 py-1.5 text-sm font-medium dark:bg-white/10">
               {layoutName} ▾
             </button>
+            <ModeSwitch pastel={false} />
             <div className="mx-2 h-6 w-px bg-black/10 dark:bg-white/10" />
             <IconButton label="Rückgängig (⌘Z)" onClick={undo} disabled={!past}>
               <IconUndo />
@@ -224,10 +249,19 @@ export default function App() {
             </aside>
           )}
           <main className="relative min-w-0 flex-1">
-            <PlanCanvas />
-            <Rulers />
-            <ItemHint />
-            <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} desktop pendingMeasure={!!pendingMeasure} />
+            {mode3d ? (
+              <Suspense fallback={<Loading3D pastel={false} />}>
+                <Scene3D />
+                <ItemHint fixed />
+              </Suspense>
+            ) : (
+              <>
+                <PlanCanvas />
+                <Rulers />
+                <ItemHint />
+                <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} desktop pendingMeasure={!!pendingMeasure} />
+              </>
+            )}
           </main>
           {!focusMode && (
             <aside className="flex w-[360px] shrink-0 flex-col border-l border-black/5 dark:border-white/10 xl:w-[390px]">
@@ -256,7 +290,8 @@ export default function App() {
   const navItems: { key: string; label: string; icon: React.ReactNode; onClick: () => void; active: boolean; badge?: number }[] = [
     { key: 'lib', label: 'Möbel', icon: <span className="text-[22px] leading-none">🛋️</span>, onClick: () => setSheet(sheet === 'library' ? 'none' : 'library'), active: sheet === 'library' },
     { key: 'view', label: 'Ansicht', icon: <span className="text-[22px] leading-none">👀</span>, onClick: () => setSheet(sheet === 'view' ? 'none' : 'view'), active: sheet === 'view' },
-    { key: 'measure', label: 'Messen', icon: <span className="text-[22px] leading-none">📏</span>, onClick: () => setTool(tool === 'measure' ? 'select' : 'measure'), active: tool === 'measure' },
+    { key: '3d', label: mode3d ? '2D-Plan' : '3D', icon: <span className="text-[22px] leading-none">{mode3d ? '📐' : '🧊'}</span>, onClick: () => useStore.getState().setMode3d(!mode3d), active: mode3d },
+    { key: 'measure', label: 'Messen', icon: <span className="text-[22px] leading-none">📏</span>, onClick: () => { useStore.getState().setMode3d(false); setTool(tool === 'measure' ? 'select' : 'measure'); }, active: tool === 'measure' },
     { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => setSheet(sheet === 'variants' ? 'none' : 'variants'), active: sheet === 'variants' },
     { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">✨</span>, onClick: () => setSheet(['more', 'list', 'geometry', 'help'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help'].includes(sheet) },
   ];
@@ -292,9 +327,18 @@ export default function App() {
         </header>
       )}
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        <PlanCanvas />
-        <ItemHint />
-        <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} pendingMeasure={!!pendingMeasure} />
+        {mode3d ? (
+          <Suspense fallback={<Loading3D pastel />}>
+            <Scene3D />
+            <ItemHint fixed />
+          </Suspense>
+        ) : (
+          <>
+            <PlanCanvas />
+            <ItemHint />
+            <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} pendingMeasure={!!pendingMeasure} />
+          </>
+        )}
         <InstallHint />
         <CoachTips />
       </main>
@@ -307,7 +351,7 @@ export default function App() {
                 type="button"
                 onClick={n.onClick}
                 className={cx(
-                  'spring flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold',
+                  'spring flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[10.5px] font-bold',
                   n.active ? 'scale-[1.04] bg-pastel-lilac text-[#5b47d6] dark:bg-[#3b3360] dark:text-[#cfc6ff]' : 'text-[#8a83a0]',
                 )}
               >
