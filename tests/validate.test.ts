@@ -141,3 +141,14 @@ describe('Heizkörper', () => {
     expect(kinds([t], t.id)).toContain('warning:radiator');
   });
 });
+
+describe('Heizkörper laut Bewohner (2,00 × 0,35 × 0,65)', () => {
+  it('ein Tisch vor dem Fenster kollidiert mit dem Heizkörper', () => {
+    const t = item('bistro-70', 545, 420);
+    expect(kinds([t], t.id)).toContain('error:overlap');
+  });
+  it('auch knapp davor (Abstand < 15 cm) gibt es eine Warnung', () => {
+    const t = item('bistro-70', 545 - 35 - 5, 420);
+    expect(kinds([t], t.id)).toContain('warning:radiator');
+  });
+});

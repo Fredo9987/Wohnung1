@@ -1,6 +1,7 @@
 {
   "schema": "wohnplaner.apartment",
   "version": 2,
+  "revision": 5,
   "name": "Dachgeschosswohnung Stuttgart-Rohr",
   "unit": "cm",
   "northDeg": 161,
@@ -10,7 +11,7 @@
     "Alle übrigen Maße per Pixelmessung (± 5–10 cm) oder aus Fotos/Normmaßen – als „geschätzt“ markiert.",
     "Koordinaten in cm: x nach rechts, y nach unten (Plan-oben = Süden), z nach oben. x = 0: linke Traufe des Hauptteils, y = 0: Außenkante Balkon.",
     "Schlaf- und Arbeitszimmer wie im bemaßten Originalplan mit Versprung: Gaube 0,40 bzw. 0,70 m vor der Kniestockwand. Schrägen nur im Giebelteil: Kniestock ≈ 0,50 m, volle Höhe pessimistisch nach 1,00 m.",
-    "Heizkörper Wohnzimmer unter dem Fenster angenommen: 2,00 × 0,20 × 0,75 m, Unterkante 0,10 m – davor ≥ 15 cm frei lassen."
+    "Heizkörper Wohnzimmer (Angabe Bewohner): so lang wie das Fenster (≈ 2,00 m), ragt ≥ 30 cm aus der Wand (angesetzt 35 cm), ≈ 60 cm hoch (angesetzt 65 cm). Davor ≥ 15 cm frei lassen – dort passt kein Tisch."
   ],
   "walls": [
     {
@@ -1223,20 +1224,20 @@
     },
     {
       "id": "f-heizkoerper",
-      "name": "Heizkörper (Nachtspeicher)",
+      "name": "Heizkörper (Nachtspeicher) ≈ 2,00 × 0,35 × 0,65",
       "symbol": "radiator",
-      "x": 570.0,
+      "x": 562.5,
       "y": 423.0,
-      "z": 10,
-      "width": 200.0,
-      "depth": 20.0,
-      "height": 75,
+      "z": 0,
+      "width": 200,
+      "depth": 35,
+      "height": 65,
       "rotation": 90,
       "color": "#f4f3ef",
       "material": "Metall",
       "roomId": "wohnen",
       "solid": true,
-      "source": "estimated"
+      "source": "measured"
     },
     {
       "id": "f-bad-wanne",

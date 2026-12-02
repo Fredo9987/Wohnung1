@@ -109,7 +109,7 @@ fixtures = [
  F('f-kueche-herd','Kochfeld','stove',2.15,7.50,2.75,8.00,5,0,'kueche',88,False,'#2c2f33','Glaskeramik'),
  F('f-kueche-spuele','Spüle','sink',1.18,7.55,1.68,7.95,5,0,'kueche',88,False,'#cfd4d8','Edelstahl'),
  F('f-kueche-ober','Oberschränke','wallCabinet',1.70,7.45,3.44,7.80,70,0,'kueche',145,True,'#f2f0ec','Einbau'),
- F('f-heizkoerper','Heizkörper (Nachtspeicher)','radiator',5.60,3.23,5.80,5.23,75,90,'wohnen',10,True,'#f4f3ef','Metall'),
+ F('f-heizkoerper','Heizkörper (Nachtspeicher) ≈ 2,00 × 0,35 × 0,65','radiator',5.45,3.23,5.80,5.23,65,90,'wohnen',0,True,'#f4f3ef','Metall'),
  F('f-bad-wanne','Badewanne','bathtub',1.45,6.60,3.15,7.34,60,180,'bad',0,True,'#ffffff','Acryl'),
  F('f-bad-waschtisch','Waschtisch','washbasin',3.28,6.88,3.71,7.30,85,90,'bad',0,True,'#ffffff','Keramik'),
  F('f-wc','WC','toilet',6.80,9.04,7.30,9.40,80,90,'wc',0,True,'#ffffff','Keramik'),
@@ -123,7 +123,7 @@ dims = [
  dict(id='d-links',axis='y',pos=40,values=[612,736,745,978,995,1350],source=E,note='Bad 1,24 | Küche 2,33 | Schlafen 3,55 (abgeleitet)'),
  dict(id='d-mitte',axis='x',pos=1395,values=[100,396,410,730],source=E,note='Gaube: Schlafen 2,96 | Büro 3,20 (Originalplan)'),
 ]
-apt = dict(schema='wohnplaner.apartment',version=2,name='Dachgeschosswohnung Stuttgart-Rohr',unit='cm',northDeg=161,
+apt = dict(schema='wohnplaner.apartment',version=2,revision=5,name='Dachgeschosswohnung Stuttgart-Rohr',unit='cm',northDeg=161,
  notes=[
   'Quelle: maßstäblicher Originalplan (schräg fotografiert) + Exposé-Fotos, ausgewertet mit Perspektivkorrektur (Projekt grundriss-projekt/gen.py).',
   'Beschriftete Originalmaße (Quelle „Grundriss“): Hauptteil 8,00 × 8,00; 1,30 | 0,10 | 5,20 | 0,10 | 1,30; Wohnen 3,70 × 3,76; Wände 0,30 / 0,24; Balkon 3,00 × 2,00.',

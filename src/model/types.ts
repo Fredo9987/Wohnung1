@@ -133,6 +133,8 @@ export interface DimensionLine {
 export interface Apartment {
   schema: 'wohnplaner.apartment';
   version: number;
+  /** Stand der mitgelieferten Geometrie; höhere Nummer = neuere Messdaten. */
+  revision?: number;
   name: string;
   unit: 'cm';
   /** Hinweise zur Herkunft der Geometrie. */

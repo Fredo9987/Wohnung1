@@ -59,7 +59,7 @@ Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb de
 - Raumhöhe überall 2,32 m (im Wohnzimmer aus Fotos ermittelt, für andere Räume übernommen).
 - **Grundregel: Bei Unsicherheit immer die kleinere Zahl (pessimistisch planen).**
 - Fensterbrüstungen 0,90 m (Küche 1,00, WC 1,20), Sturz 2,135 m; Festverglasung neben der Balkontür bodentief.
-- **Heizkörper Wohnzimmer** unter dem Fenster: 2,00 × 0,20 × 0,75 m, Unterkante 0,10 m. Davor ≥ 15 cm frei – deshalb kein Esstisch im Wohnzimmer, stattdessen ein Lift-Couchtisch. Weitere Heizkörper (unter den Schrägen in Schlafen/Büro) sind noch nicht eingezeichnet.
+- **Heizkörper Wohnzimmer** (Angabe Bewohner) unter dem Fenster: so lang wie das Fenster ≈ 2,00 m, ragt ≥ 30 cm aus der Wand (angesetzt **35 cm**), ≈ 60 cm hoch (angesetzt **65 cm**). Davor ≥ 15 cm frei – an der Fensterwand passt kein Tisch, stattdessen ein Lift-Couchtisch. Weitere Heizkörper (unter den Schrägen in Schlafen/Büro) sind noch nicht eingezeichnet.
 - Türbreiten = Rohbaumaße aus dem Plan (Wohnzimmer 0,885; sonst 0,62–0,80 aus Pixelmessung).
 - Einbauküche: eine Zeile 2,44 × 0,60 an der Bad-Wand (Spüle, Kochfeld), Oberschränke 1,74 m (Unterkante 1,45). Kein Hochschrank modelliert. Platz für Siebträger + Mühle (≈ 0,60 m Arbeitsfläche) noch offen.
 - Treppe vereinfacht als gerader Lauf dargestellt (im Original gewendelt); das Treppenhaus ist nicht möblierbar.
@@ -69,7 +69,7 @@ Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb de
 
 1. Balkontür-Anlage: Plan 1,51 vs. Foto ≈ 1,76 (aktuell 1,76 = 0,82 fest + 0,94 Flügel).
 1. Versprung in Schlaf-/Arbeitszimmer (laut Plan 0,40 / 0,70 m, bei y 12,15 / 11,58): Lage der Ecke nachmessen (± 10 cm).
-1. Heizkörper: genaue Maße im Wohnzimmer, weitere Heizkörper in allen Räumen.
+1. Heizkörper Wohnzimmer genau messen (Tiefe ab Wand, Höhe); weitere Heizkörper in allen Räumen.
 2. Wohnzimmer: Ecke → Flurtür 2,32 (± 5 cm).
 3. Kniestockhöhe und Schrägentiefe in Schlafzimmer, Arbeitszimmer und Bad.
 4. Raumtiefen Schlafzimmer und Arbeitszimmer.

@@ -1,5 +1,6 @@
 import { get as idbGet, set as idbSet } from 'idb-keyval';
-import { parseProject } from '../model/factory';
+import { defaultApartment, parseProject } from '../model/factory';
+import { presetLayouts } from '../data/variants';
 import { useStore } from './useStore';
 
 const KEY = 'wohnplaner.project.v2';
@@ -12,6 +13,15 @@ export async function initPersistence() {
     const raw = await idbGet(KEY);
     if (raw) {
       const p = parseProject(raw);
+      // Neuere Grundriss-Daten mitgeliefert? Dann Geometrie und Vorschläge aktualisieren, eigene Varianten behalten.
+      const fresh = defaultApartment();
+      if ((p.apartment.revision ?? 0) < (fresh.revision ?? 0)) {
+        const own = p.layouts.filter((l) => !l.id.startsWith('preset-'));
+        p.apartment = fresh;
+        p.layouts = [...presetLayouts(), ...own];
+        if (!p.layouts.some((l) => l.id === p.activeLayoutId)) p.activeLayoutId = p.layouts[0].id;
+        setTimeout(() => useStore.getState().showToast('Grundriss auf die neuesten Maße aktualisiert'), 600);
+      }
       useStore.setState({ project: p, past: [], future: [] });
     }
   } catch (e) {
