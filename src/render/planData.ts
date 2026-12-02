@@ -67,12 +67,29 @@ export interface DimSegment {
   editable: boolean;
 }
 
+/** Zeichenbereich inkl. Maßketten. */
+export function drawingBounds(apt: Apartment) {
+  const bb = planBounds(apt);
+  let { minX, minY, maxX, maxY } = bb;
+  for (const c of dimensionChains(apt)) {
+    if (c.axis === 'x') {
+      minY = Math.min(minY, c.pos - 30);
+      maxY = Math.max(maxY, c.pos + 30);
+    } else {
+      minX = Math.min(minX, c.pos - 30);
+      maxX = Math.max(maxX, c.pos + 30);
+    }
+  }
+  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+}
+
 export interface DimChain {
   axis: 'x' | 'y';
   /** Lage der Maßlinie (y bei axis=x, x bei axis=y). */
   pos: number;
   segments: DimSegment[];
   level: number;
+  id?: string;
 }
 
 const isVertical = (w: Wall) => Math.abs(w.a.x - w.b.x) < 0.5;
@@ -98,6 +115,16 @@ export function planBounds(apt: Apartment) {
 
 /** Maßketten: Achsmaße (bearbeitbar) oben/links, Gesamtaußenmaß unten/rechts. */
 export function dimensionChains(apt: Apartment): DimChain[] {
+  if (apt.dimensionLines?.length) {
+    const bb = planBounds(apt);
+    return apt.dimensionLines.map((d) => ({
+      axis: d.axis,
+      pos: d.pos,
+      id: d.id,
+      segments: d.values.slice(0, -1).map((v, i) => ({ a: v, b: d.values[i + 1], editable: true })),
+      level: d.pos > (d.axis === 'x' ? (bb.minY + bb.maxY) / 2 : (bb.minX + bb.maxX) / 2) ? 2 : 1,
+    }));
+  }
   const ob = outerBounds(apt);
   const all = planBounds(apt);
   const { xs, ys } = wallAxes(apt);

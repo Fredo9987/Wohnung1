@@ -2,7 +2,7 @@ import { get as idbGet, set as idbSet } from 'idb-keyval';
 import { parseProject } from '../model/factory';
 import { useStore } from './useStore';
 
-const KEY = 'wohnplaner.project.v1';
+const KEY = 'wohnplaner.project.v2';
 let timer: ReturnType<typeof setTimeout> | undefined;
 export let lastSaved: number | null = null;
 

@@ -1,303 +1,505 @@
 {
   "schema": "wohnplaner.apartment",
-  "version": 1,
-  "name": "Dachgeschosswohnung",
+  "version": 2,
+  "name": "Dachgeschosswohnung Stuttgart-Rohr",
   "unit": "cm",
+  "northDeg": 161,
   "notes": [
-    "PLATZHALTER-GEOMETRIE: Zum Zeitpunkt der Erstellung lagen weder bemaßter Originalgrundriss noch Exposé-Grundriss noch Fotos vor.",
-    "Alle Maße sind daher als \"estimated\" (geschätzt) markiert und müssen anhand des Originalgrundrisses korrigiert werden.",
-    "Koordinaten in cm, Ursprung = Außenecke Nord-West der Wandachsen, x nach Osten (rechts), y nach Süden (unten), z nach oben.",
-    "Raumpolygone = lichte Innenmaße (Wandinnenkanten). Wände = Achse + Dicke."
+    "Quelle: maßstäblicher Originalplan (schräg fotografiert) + Exposé-Fotos, ausgewertet mit Perspektivkorrektur (Projekt grundriss-projekt/gen.py).",
+    "Beschriftete Originalmaße (Quelle „Grundriss“): Hauptteil 8,00 × 8,00; 1,30 | 0,10 | 5,20 | 0,10 | 1,30; Wohnen 3,70 × 3,76; Wände 0,30 / 0,24; Balkon 3,00 × 2,00.",
+    "Alle übrigen Maße per Pixelmessung (± 5–10 cm) oder aus Fotos/Normmaßen – als „geschätzt“ markiert.",
+    "Koordinaten in cm: x nach rechts, y nach unten (Plan-oben = Süden), z nach oben. x = 0: linke Traufe des Hauptteils, y = 0: Außenkante Balkon."
   ],
   "walls": [
     {
-      "id": "w-ext-nord",
+      "id": "w-balkon-li",
       "a": {
-        "x": 0,
-        "y": 0
+        "x": 268.0,
+        "y": 112.0
       },
       "b": {
-        "x": 1200,
-        "y": 0
+        "x": 268.0,
+        "y": 188.0
       },
-      "thickness": 30,
-      "height": 260,
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "plan",
+      "note": "Balkon-Seitenwand (überdachter Teil)"
+    },
+    {
+      "id": "w-balkon-re",
+      "a": {
+        "x": 592.0,
+        "y": 112.0
+      },
+      "b": {
+        "x": 592.0,
+        "y": 188.0
+      },
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "plan",
+      "note": "Balkon-Seitenwand (überdachter Teil)"
+    },
+    {
+      "id": "w-wohnen-balkon",
+      "a": {
+        "x": 192.0,
+        "y": 212.0
+      },
+      "b": {
+        "x": 592.0,
+        "y": 212.0
+      },
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "plan",
+      "note": "Außenwand Wohnen/Balkon (Süd)"
+    },
+    {
+      "id": "w-wohnen-li",
+      "a": {
+        "x": 195.0,
+        "y": 215.0
+      },
+      "b": {
+        "x": 195.0,
+        "y": 597.0
+      },
+      "thickness": 30.0,
+      "height": 148,
+      "kind": "exterior",
+      "source": "plan",
+      "note": "Kniestockwand Wohnen (0,30)"
+    },
+    {
+      "id": "w-wohnen-re",
+      "a": {
+        "x": 592.0,
+        "y": 212.0
+      },
+      "b": {
+        "x": 592.0,
+        "y": 588.0
+      },
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "plan",
+      "note": "Außenwand Wohnen mit Fenster (0,24)"
+    },
+    {
+      "id": "w-wohnen-flur",
+      "a": {
+        "x": 136.0,
+        "y": 606.0
+      },
+      "b": {
+        "x": 748.0,
+        "y": 606.0
+      },
+      "thickness": 12.0,
+      "height": 232,
+      "kind": "interior",
+      "source": "estimated",
+      "note": "Wand Wohnen / Bad / Flur / Treppe"
+    },
+    {
+      "id": "w-kniestock-bad",
+      "a": {
+        "x": 135.0,
+        "y": 617.0
+      },
+      "b": {
+        "x": 135.0,
+        "y": 740.0
+      },
+      "thickness": 10.0,
+      "height": 55,
       "kind": "exterior",
       "source": "estimated",
-      "note": "Giebelwand Nord (volle Höhe)"
+      "note": "Kniestock Bad"
     },
     {
-      "id": "w-ext-ost",
+      "id": "w-bad-flur",
       "a": {
-        "x": 1200,
-        "y": 0
+        "x": 377.5,
+        "y": 618.5
       },
       "b": {
-        "x": 1200,
-        "y": 1000
+        "x": 377.5,
+        "y": 820.5
       },
-      "thickness": 30,
-      "height": 100,
-      "kind": "exterior",
+      "thickness": 13.0,
+      "height": 232,
+      "kind": "interior",
       "source": "estimated",
-      "note": "Kniestockwand Ost (Traufseite)"
+      "note": "Wand Bad / Flur"
     },
     {
-      "id": "w-ext-sued",
+      "id": "w-bad-kueche",
       "a": {
-        "x": 0,
-        "y": 1000
+        "x": 80.5,
+        "y": 740.5
       },
       "b": {
-        "x": 1200,
-        "y": 1000
+        "x": 366.5,
+        "y": 740.5
       },
-      "thickness": 30,
-      "height": 260,
-      "kind": "exterior",
+      "thickness": 9.0,
+      "height": 232,
+      "kind": "interior",
       "source": "estimated",
-      "note": "Giebelwand Süd (volle Höhe)"
+      "note": "Wand Bad / Küche"
     },
     {
-      "id": "w-ext-west",
+      "id": "w-schacht",
       "a": {
-        "x": 0,
-        "y": 0
+        "x": 357.5,
+        "y": 758.5
       },
       "b": {
-        "x": 0,
-        "y": 1000
+        "x": 357.5,
+        "y": 801.5
       },
-      "thickness": 30,
-      "height": 100,
-      "kind": "exterior",
+      "thickness": 27.0,
+      "height": 232,
+      "kind": "interior",
       "source": "estimated",
-      "note": "Kniestockwand West (Traufseite)"
+      "note": "Schacht"
     },
     {
-      "id": "w-tragend",
+      "id": "w-kueche-flur-o",
       "a": {
-        "x": 480,
-        "y": 0
+        "x": 303.0,
+        "y": 821.0
       },
       "b": {
-        "x": 480,
-        "y": 1000
+        "x": 378.0,
+        "y": 821.0
       },
-      "thickness": 24,
-      "height": 250,
-      "kind": "loadBearing",
+      "thickness": 12.0,
+      "height": 232,
+      "kind": "interior",
       "source": "estimated",
-      "note": "Tragende Mittelwand"
-    },
-    {
-      "id": "w-wohnen-treppe",
-      "a": {
-        "x": 0,
-        "y": 620
-      },
-      "b": {
-        "x": 480,
-        "y": 620
-      },
-      "thickness": 24,
-      "height": 250,
-      "kind": "loadBearing",
-      "source": "estimated",
-      "note": "Wohnungstrennwand zum Treppenhaus"
+      "note": "Wand Küche / Flur (Versatz)"
     },
     {
       "id": "w-kueche-flur",
       "a": {
-        "x": 480,
-        "y": 306
+        "x": 303.0,
+        "y": 821.0
       },
       "b": {
-        "x": 820,
-        "y": 306
+        "x": 303.0,
+        "y": 972.0
       },
-      "thickness": 11.5,
-      "height": 250,
+      "thickness": 12.0,
+      "height": 232,
       "kind": "interior",
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Wand Küche / Flur"
     },
     {
-      "id": "w-kueche-schlaf",
+      "id": "w-gaube-li",
       "a": {
-        "x": 820,
-        "y": 0
+        "x": 88.0,
+        "y": 748.0
       },
       "b": {
-        "x": 820,
-        "y": 460
+        "x": 88.0,
+        "y": 1215.0
       },
-      "thickness": 11.5,
-      "height": 250,
-      "kind": "interior",
-      "source": "estimated"
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Gaubenwand links (Küche, Schlafen)"
     },
     {
-      "id": "w-flur-wc",
+      "id": "w-kueche-schlafen",
       "a": {
-        "x": 640,
-        "y": 306
+        "x": 84.5,
+        "y": 986.5
       },
       "b": {
-        "x": 640,
-        "y": 460
+        "x": 387.5,
+        "y": 986.5
       },
-      "thickness": 11.5,
-      "height": 250,
+      "thickness": 17.0,
+      "height": 232,
       "kind": "interior",
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Wand Küche / Schlafen (inkl. Türöffnung)"
     },
     {
-      "id": "w-flur-nord",
+      "id": "w-trenn-o",
       "a": {
-        "x": 640,
-        "y": 460
+        "x": 403.0,
+        "y": 969.0
       },
       "b": {
-        "x": 1006,
-        "y": 460
+        "x": 403.0,
+        "y": 988.0
       },
-      "thickness": 11.5,
-      "height": 250,
+      "thickness": 14.0,
+      "height": 232,
       "kind": "interior",
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Trennwand (Stirn zum Flur)"
     },
     {
-      "id": "w-flur-nische",
+      "id": "w-trenn",
       "a": {
-        "x": 1006,
-        "y": 460
+        "x": 403.0,
+        "y": 1002.0
       },
       "b": {
-        "x": 1006,
-        "y": 600
+        "x": 403.0,
+        "y": 1343.0
       },
-      "thickness": 11.5,
-      "height": 250,
+      "thickness": 14.0,
+      "height": 232,
       "kind": "interior",
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Trennwand Schlafen / Büro"
     },
     {
-      "id": "w-flur-sued",
+      "id": "w-flur-buero",
       "a": {
-        "x": 640,
-        "y": 600
+        "x": 419.0,
+        "y": 971.0
       },
       "b": {
-        "x": 1200,
-        "y": 600
+        "x": 745.0,
+        "y": 971.0
       },
-      "thickness": 11.5,
-      "height": 250,
+      "thickness": 18.0,
+      "height": 232,
       "kind": "interior",
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Wand Flur / WC / Büro (inkl. Türöffnung)"
     },
     {
-      "id": "w-flur-bad",
+      "id": "w-schlafen-gaubenende",
       "a": {
-        "x": 640,
-        "y": 600
+        "x": 82.0,
+        "y": 1221.0
       },
       "b": {
-        "x": 640,
-        "y": 1000
+        "x": 134.0,
+        "y": 1221.0
       },
-      "thickness": 11.5,
-      "height": 250,
-      "kind": "interior",
-      "source": "estimated"
+      "thickness": 12.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Gaubenende Schlafen"
     },
     {
-      "id": "w-bad-arbeit",
+      "id": "w-kniestock-schlafen",
       "a": {
-        "x": 820,
-        "y": 600
+        "x": 135.0,
+        "y": 1220.0
       },
       "b": {
-        "x": 820,
-        "y": 1000
+        "x": 135.0,
+        "y": 1345.0
       },
-      "thickness": 11.5,
-      "height": 250,
-      "kind": "interior",
-      "source": "estimated"
+      "thickness": 10.0,
+      "height": 55,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Kniestock Schlafen"
     },
     {
-      "id": "w-balkon-west",
+      "id": "w-giebel",
       "a": {
-        "x": 47.5,
-        "y": -15
+        "x": 145.0,
+        "y": 1365.0
       },
       "b": {
-        "x": 47.5,
-        "y": -182.5
+        "x": 655.0,
+        "y": 1365.0
       },
-      "thickness": 5,
+      "thickness": 30.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "plan",
+      "note": "Giebelwand (Nord)"
+    },
+    {
+      "id": "w-kniestock-buero",
+      "a": {
+        "x": 665.0,
+        "y": 1163.0
+      },
+      "b": {
+        "x": 665.0,
+        "y": 1345.0
+      },
+      "thickness": 10.0,
+      "height": 55,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Kniestock Büro"
+    },
+    {
+      "id": "w-buero-gaubenende",
+      "a": {
+        "x": 666.0,
+        "y": 1164.0
+      },
+      "b": {
+        "x": 748.0,
+        "y": 1164.0
+      },
+      "thickness": 12.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Gaubenende Büro"
+    },
+    {
+      "id": "w-gaube-re",
+      "a": {
+        "x": 742.0,
+        "y": 612.0
+      },
+      "b": {
+        "x": 742.0,
+        "y": 1158.0
+      },
+      "thickness": 24.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Gaubenwand rechts (Treppe, WC, Büro)"
+    },
+    {
+      "id": "w-flur-treppe",
+      "a": {
+        "x": 567.0,
+        "y": 618.0
+      },
+      "b": {
+        "x": 567.0,
+        "y": 956.0
+      },
+      "thickness": 12.0,
+      "height": 232,
+      "kind": "interior",
+      "source": "estimated",
+      "note": "Wand Flur / Treppenhaus / WC"
+    },
+    {
+      "id": "w-podest-wc",
+      "a": {
+        "x": 577.0,
+        "y": 878.0
+      },
+      "b": {
+        "x": 726.0,
+        "y": 878.0
+      },
+      "thickness": 8.0,
+      "height": 232,
+      "kind": "interior",
+      "source": "estimated",
+      "note": "Wand Podest / WC"
+    },
+    {
+      "id": "w-schacht-aussen",
+      "a": {
+        "x": 243.0,
+        "y": 118.0
+      },
+      "b": {
+        "x": 243.0,
+        "y": 187.0
+      },
+      "thickness": 26.0,
+      "height": 232,
+      "kind": "exterior",
+      "source": "estimated",
+      "note": "Schacht außen am Balkon"
+    },
+    {
+      "id": "w-gelaender-li",
+      "a": {
+        "x": 277.5,
+        "y": 2.5
+      },
+      "b": {
+        "x": 277.5,
+        "y": 97.5
+      },
+      "thickness": 5.0,
       "height": 100,
       "kind": "railing",
-      "source": "estimated",
+      "source": "plan",
       "note": "Balkongeländer"
     },
     {
-      "id": "w-balkon-nord",
+      "id": "w-gelaender-vorn",
       "a": {
-        "x": 47.5,
-        "y": -182.5
+        "x": 277.5,
+        "y": -2.5
       },
       "b": {
-        "x": 452.5,
-        "y": -182.5
+        "x": 582.5,
+        "y": -2.5
       },
-      "thickness": 5,
+      "thickness": 5.0,
       "height": 100,
       "kind": "railing",
-      "source": "estimated",
+      "source": "plan",
       "note": "Balkongeländer"
     },
     {
-      "id": "w-balkon-ost",
+      "id": "w-gelaender-re",
       "a": {
-        "x": 452.5,
-        "y": -182.5
+        "x": 582.5,
+        "y": 2.5
       },
       "b": {
-        "x": 452.5,
-        "y": -15
+        "x": 582.5,
+        "y": 97.5
       },
-      "thickness": 5,
+      "thickness": 5.0,
       "height": 100,
       "kind": "railing",
-      "source": "estimated",
+      "source": "plan",
       "note": "Balkongeländer"
     }
   ],
   "openings": [
     {
-      "id": "o-wohnen-fenster",
-      "wallId": "w-ext-nord",
+      "id": "o-balkon-fest",
+      "wallId": "w-wohnen-balkon",
       "kind": "window",
-      "offset": 130,
-      "width": 100,
-      "height": 130,
-      "sill": 90,
+      "offset": 191.0,
+      "width": 82.0,
+      "height": 213.5,
+      "sill": 0,
       "swingSide": 1,
       "hinge": "start",
       "rooms": [
         "wohnen"
       ],
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Festverglasung 0,82 der Balkontür-Anlage (bodentief)"
     },
     {
       "id": "o-balkontuer",
-      "wallId": "w-ext-nord",
+      "wallId": "w-wohnen-balkon",
       "kind": "balconyDoor",
-      "offset": 310,
-      "width": 100,
-      "height": 215,
+      "offset": 279.0,
+      "width": 94.0,
+      "height": 213.5,
       "sill": 0,
       "swingSide": 1,
       "hinge": "end",
@@ -305,157 +507,55 @@
         "wohnen",
         "balkon"
       ],
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Flügel 0,94, Anschlag rechts; Gesamtanlage ≈ 1,76 (Plan: 1,51) – nachmessen"
     },
     {
-      "id": "o-kueche-fenster",
-      "wallId": "w-ext-nord",
+      "id": "o-wohnen-fenster",
+      "wallId": "w-wohnen-re",
       "kind": "window",
-      "offset": 653,
-      "width": 110,
-      "height": 120,
-      "sill": 100,
-      "swingSide": 1,
-      "hinge": "start",
-      "rooms": [
-        "kueche"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-schlaf-fenster",
-      "wallId": "w-ext-nord",
-      "kind": "window",
-      "offset": 920,
-      "width": 100,
-      "height": 130,
+      "offset": 210.5,
+      "width": 201.0,
+      "height": 135,
       "sill": 90,
       "swingSide": 1,
-      "hinge": "start",
-      "rooms": [
-        "schlafen"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-schlaf-dachfenster",
-      "wallId": "w-ext-ost",
-      "kind": "roofWindow",
-      "offset": 220,
-      "width": 78,
-      "height": 140,
-      "sill": 100,
-      "swingSide": 1,
-      "hinge": "start",
-      "rooms": [
-        "schlafen"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-arbeit-dachfenster",
-      "wallId": "w-ext-ost",
-      "kind": "roofWindow",
-      "offset": 800,
-      "width": 78,
-      "height": 140,
-      "sill": 100,
-      "swingSide": 1,
-      "hinge": "start",
-      "rooms": [
-        "arbeiten"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-treppe-fenster",
-      "wallId": "w-ext-sued",
-      "kind": "window",
-      "offset": 240,
-      "width": 80,
-      "height": 120,
-      "sill": 100,
-      "swingSide": -1,
-      "hinge": "start",
-      "rooms": [
-        "treppenhaus"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-bad-fenster",
-      "wallId": "w-ext-sued",
-      "kind": "window",
-      "offset": 730,
-      "width": 60,
-      "height": 90,
-      "sill": 140,
-      "swingSide": -1,
-      "hinge": "start",
-      "rooms": [
-        "bad"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-arbeit-fenster",
-      "wallId": "w-ext-sued",
-      "kind": "window",
-      "offset": 1000,
-      "width": 100,
-      "height": 130,
-      "sill": 90,
-      "swingSide": -1,
-      "hinge": "start",
-      "rooms": [
-        "arbeiten"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-wohnen-dachfenster",
-      "wallId": "w-ext-west",
-      "kind": "roofWindow",
-      "offset": 300,
-      "width": 78,
-      "height": 140,
-      "sill": 100,
-      "swingSide": -1,
       "hinge": "start",
       "rooms": [
         "wohnen"
       ],
-      "source": "estimated"
+      "source": "estimated",
+      "note": "2,01 breit; Brüstung geschätzt"
     },
     {
       "id": "o-wohnen-tuer",
-      "wallId": "w-tragend",
+      "wallId": "w-wohnen-flur",
       "kind": "door",
-      "offset": 540,
+      "offset": 350.25,
       "width": 88.5,
       "height": 201,
       "sill": 0,
-      "swingSide": 1,
+      "swingSide": -1,
       "hinge": "end",
       "rooms": [
         "flur",
         "wohnen"
       ],
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Rohbau 0,885, Abstand Ecke 2,32 ± 5 cm"
     },
     {
-      "id": "o-eingang",
-      "wallId": "w-tragend",
-      "kind": "entranceDoor",
-      "offset": 900,
-      "width": 101,
+      "id": "o-bad-tuer",
+      "wallId": "w-bad-flur",
+      "kind": "door",
+      "offset": 29.0,
+      "width": 65.0,
       "height": 201,
       "sill": 0,
       "swingSide": -1,
-      "hinge": "end",
+      "hinge": "start",
       "rooms": [
-        "treppenhaus",
-        "flur"
+        "flur",
+        "bad"
       ],
       "source": "estimated"
     },
@@ -463,11 +563,11 @@
       "id": "o-kueche-tuer",
       "wallId": "w-kueche-flur",
       "kind": "door",
-      "offset": 110,
-      "width": 88.5,
+      "offset": 104.0,
+      "width": 80.0,
       "height": 201,
       "sill": 0,
-      "swingSide": -1,
+      "swingSide": 1,
       "hinge": "end",
       "rooms": [
         "flur",
@@ -476,30 +576,14 @@
       "source": "estimated"
     },
     {
-      "id": "o-wc-tuer",
-      "wallId": "w-flur-wc",
+      "id": "o-schlafen-tuer",
+      "wallId": "w-kueche-schlafen",
       "kind": "door",
-      "offset": 79,
-      "width": 76,
+      "offset": 271.5,
+      "width": 80.0,
       "height": 201,
       "sill": 0,
       "swingSide": 1,
-      "hinge": "start",
-      "rooms": [
-        "flur",
-        "wc"
-      ],
-      "source": "estimated"
-    },
-    {
-      "id": "o-schlaf-tuer",
-      "wallId": "w-flur-nord",
-      "kind": "door",
-      "offset": 275,
-      "width": 88.5,
-      "height": 201,
-      "sill": 0,
-      "swingSide": -1,
       "hinge": "end",
       "rooms": [
         "flur",
@@ -508,36 +592,158 @@
       "source": "estimated"
     },
     {
-      "id": "o-arbeit-tuer",
-      "wallId": "w-flur-sued",
+      "id": "o-buero-tuer",
+      "wallId": "w-flur-buero",
       "kind": "door",
-      "offset": 275,
-      "width": 88.5,
+      "offset": 31.0,
+      "width": 80.0,
       "height": 201,
       "sill": 0,
       "swingSide": 1,
-      "hinge": "end",
+      "hinge": "start",
       "rooms": [
         "flur",
-        "arbeiten"
+        "buero"
       ],
       "source": "estimated"
     },
     {
-      "id": "o-bad-tuer",
-      "wallId": "w-flur-bad",
+      "id": "o-wc-tuer",
+      "wallId": "w-flur-treppe",
       "kind": "door",
-      "offset": 90,
-      "width": 80,
+      "offset": 308.0,
+      "width": 62.0,
       "height": 201,
       "sill": 0,
       "swingSide": -1,
-      "hinge": "start",
+      "hinge": "end",
       "rooms": [
         "flur",
-        "bad"
+        "wc"
       ],
       "source": "estimated"
+    },
+    {
+      "id": "o-eingang",
+      "wallId": "w-flur-treppe",
+      "kind": "entranceDoor",
+      "offset": 218.0,
+      "width": 76.0,
+      "height": 201,
+      "sill": 0,
+      "swingSide": 1,
+      "hinge": "start",
+      "rooms": [
+        "treppenhaus",
+        "flur"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-kueche-fenster",
+      "wallId": "w-gaube-li",
+      "kind": "window",
+      "offset": 57.0,
+      "width": 90.0,
+      "height": 110,
+      "sill": 100,
+      "swingSide": -1,
+      "hinge": "start",
+      "rooms": [
+        "kueche"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-schlafen-fenster",
+      "wallId": "w-gaube-li",
+      "kind": "window",
+      "offset": 399.5,
+      "width": 95.0,
+      "height": 120,
+      "sill": 90,
+      "swingSide": -1,
+      "hinge": "start",
+      "rooms": [
+        "schlafen"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-schlafen-giebel",
+      "wallId": "w-giebel",
+      "kind": "window",
+      "offset": 172.5,
+      "width": 105.0,
+      "height": 120,
+      "sill": 90,
+      "swingSide": -1,
+      "hinge": "start",
+      "rooms": [
+        "schlafen"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-buero-giebel",
+      "wallId": "w-giebel",
+      "kind": "window",
+      "offset": 327.5,
+      "width": 105.0,
+      "height": 120,
+      "sill": 90,
+      "swingSide": -1,
+      "hinge": "start",
+      "rooms": [
+        "buero"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-buero-fenster",
+      "wallId": "w-gaube-re",
+      "kind": "window",
+      "offset": 468.0,
+      "width": 120.0,
+      "height": 120,
+      "sill": 90,
+      "swingSide": 1,
+      "hinge": "start",
+      "rooms": [
+        "buero"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-wc-fenster",
+      "wallId": "w-gaube-re",
+      "kind": "window",
+      "offset": 310.0,
+      "width": 48.0,
+      "height": 60,
+      "sill": 140,
+      "swingSide": 1,
+      "hinge": "start",
+      "rooms": [
+        "wc"
+      ],
+      "source": "estimated"
+    },
+    {
+      "id": "o-bad-dachfenster",
+      "wallId": "w-kniestock-bad",
+      "kind": "roofWindow",
+      "offset": 53.0,
+      "width": 70.0,
+      "height": 132,
+      "sill": 98,
+      "swingSide": -1,
+      "hinge": "start",
+      "rooms": [
+        "bad"
+      ],
+      "source": "estimated",
+      "note": "Dachfenster in der Schräge (Projektion x 1,62–2,22)"
     }
   ],
   "rooms": [
@@ -547,24 +753,88 @@
       "type": "living",
       "polygon": [
         {
-          "x": 15,
-          "y": 15
+          "x": 210.0,
+          "y": 224.0
         },
         {
-          "x": 468,
-          "y": 15
+          "x": 580.0,
+          "y": 224.0
         },
         {
-          "x": 468,
-          "y": 608
+          "x": 580.0,
+          "y": 600.0
         },
         {
-          "x": 15,
-          "y": 608
+          "x": 210.0,
+          "y": 600.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
+      "furnishable": true,
+      "source": "plan",
+      "note": "3,70 × 3,76 laut Originalplan; Raumhöhe ≈ 2,32 aus Fotos"
+    },
+    {
+      "id": "balkon",
+      "name": "Balkon",
+      "type": "balcony",
+      "polygon": [
+        {
+          "x": 280.0,
+          "y": 0.0
+        },
+        {
+          "x": 580.0,
+          "y": 0.0
+        },
+        {
+          "x": 580.0,
+          "y": 100.0
+        },
+        {
+          "x": 580.0,
+          "y": 200.0
+        },
+        {
+          "x": 280.0,
+          "y": 200.0
+        },
+        {
+          "x": 280.0,
+          "y": 100.0
+        }
+      ],
+      "floorZ": 0,
+      "ceilingHeight": 400,
+      "furnishable": true,
+      "source": "plan",
+      "note": "3,00 × 2,00 (1,00 überdacht + 1,00 auskragend)"
+    },
+    {
+      "id": "bad",
+      "name": "Badezimmer",
+      "type": "bath",
+      "polygon": [
+        {
+          "x": 140.0,
+          "y": 612.0
+        },
+        {
+          "x": 371.0,
+          "y": 612.0
+        },
+        {
+          "x": 371.0,
+          "y": 736.0
+        },
+        {
+          "x": 140.0,
+          "y": 736.0
+        }
+      ],
+      "floorZ": 0,
+      "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated"
     },
@@ -574,51 +844,32 @@
       "type": "kitchen",
       "polygon": [
         {
-          "x": 492,
-          "y": 15
+          "x": 100.0,
+          "y": 745.0
         },
         {
-          "x": 814.25,
-          "y": 15
+          "x": 344.0,
+          "y": 745.0
         },
         {
-          "x": 814.25,
-          "y": 300.25
+          "x": 344.0,
+          "y": 815.0
         },
         {
-          "x": 492,
-          "y": 300.25
+          "x": 297.0,
+          "y": 815.0
+        },
+        {
+          "x": 297.0,
+          "y": 978.0
+        },
+        {
+          "x": 100.0,
+          "y": 978.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
-      "furnishable": true,
-      "source": "estimated"
-    },
-    {
-      "id": "wc",
-      "name": "WC",
-      "type": "wc",
-      "polygon": [
-        {
-          "x": 645.75,
-          "y": 311.75
-        },
-        {
-          "x": 814.25,
-          "y": 311.75
-        },
-        {
-          "x": 814.25,
-          "y": 454.25
-        },
-        {
-          "x": 645.75,
-          "y": 454.25
-        }
-      ],
-      "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated"
     },
@@ -628,67 +879,71 @@
       "type": "hall",
       "polygon": [
         {
-          "x": 492,
-          "y": 311.75
+          "x": 384.0,
+          "y": 612.0
         },
         {
-          "x": 634.25,
-          "y": 311.75
+          "x": 561.0,
+          "y": 612.0
         },
         {
-          "x": 634.25,
-          "y": 465.75
+          "x": 561.0,
+          "y": 962.0
         },
         {
-          "x": 1000.25,
-          "y": 465.75
+          "x": 410.0,
+          "y": 962.0
         },
         {
-          "x": 1000.25,
-          "y": 594.25
+          "x": 396.0,
+          "y": 962.0
         },
         {
-          "x": 634.25,
-          "y": 594.25
+          "x": 396.0,
+          "y": 978.0
         },
         {
-          "x": 634.25,
-          "y": 985
+          "x": 309.0,
+          "y": 978.0
         },
         {
-          "x": 492,
-          "y": 985
+          "x": 309.0,
+          "y": 827.0
+        },
+        {
+          "x": 384.0,
+          "y": 827.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated"
     },
     {
-      "id": "bad",
-      "name": "Badezimmer",
-      "type": "bath",
+      "id": "wc",
+      "name": "WC",
+      "type": "wc",
       "polygon": [
         {
-          "x": 645.75,
-          "y": 605.75
+          "x": 573.0,
+          "y": 882.0
         },
         {
-          "x": 814.25,
-          "y": 605.75
+          "x": 730.0,
+          "y": 882.0
         },
         {
-          "x": 814.25,
-          "y": 985
+          "x": 730.0,
+          "y": 962.0
         },
         {
-          "x": 645.75,
-          "y": 985
+          "x": 573.0,
+          "y": 962.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated"
     },
@@ -698,89 +953,75 @@
       "type": "bedroom",
       "polygon": [
         {
-          "x": 825.75,
-          "y": 15
+          "x": 100.0,
+          "y": 995.0
         },
         {
-          "x": 1185,
-          "y": 15
+          "x": 396.0,
+          "y": 995.0
         },
         {
-          "x": 1185,
-          "y": 594.25
+          "x": 396.0,
+          "y": 1350.0
         },
         {
-          "x": 1011.75,
-          "y": 594.25
+          "x": 140.0,
+          "y": 1350.0
         },
         {
-          "x": 1011.75,
-          "y": 454.25
+          "x": 140.0,
+          "y": 1215.0
         },
         {
-          "x": 825.75,
-          "y": 454.25
+          "x": 100.0,
+          "y": 1215.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
       "furnishable": true,
       "source": "estimated",
-      "note": "Mit Nische unter der Dachschräge"
+      "note": "Zimmer 2; Gaube 2,96 breit, Schrägenteil 2,56"
     },
     {
-      "id": "arbeiten",
+      "id": "buero",
       "name": "Arbeitszimmer",
       "type": "office",
       "polygon": [
         {
-          "x": 825.75,
-          "y": 605.75
+          "x": 410.0,
+          "y": 980.0
         },
         {
-          "x": 1185,
-          "y": 605.75
+          "x": 730.0,
+          "y": 980.0
         },
         {
-          "x": 1185,
-          "y": 985
+          "x": 730.0,
+          "y": 1158.0
         },
         {
-          "x": 825.75,
-          "y": 985
+          "x": 660.0,
+          "y": 1158.0
+        },
+        {
+          "x": 660.0,
+          "y": 1350.0
+        },
+        {
+          "x": 410.0,
+          "y": 1350.0
+        },
+        {
+          "x": 410.0,
+          "y": 995.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
       "furnishable": true,
-      "source": "estimated"
-    },
-    {
-      "id": "balkon",
-      "name": "Balkon",
-      "type": "balcony",
-      "polygon": [
-        {
-          "x": 50,
-          "y": -180
-        },
-        {
-          "x": 450,
-          "y": -180
-        },
-        {
-          "x": 450,
-          "y": -15
-        },
-        {
-          "x": 50,
-          "y": -15
-        }
-      ],
-      "floorZ": 0,
-      "ceilingHeight": 400,
-      "furnishable": true,
-      "source": "estimated"
+      "source": "estimated",
+      "note": "Zimmer 1; Gaube 3,20 breit, Schrägenteil 2,50"
     },
     {
       "id": "treppenhaus",
@@ -788,127 +1029,139 @@
       "type": "stairwell",
       "polygon": [
         {
-          "x": 15,
-          "y": 632
+          "x": 573.0,
+          "y": 612.0
         },
         {
-          "x": 468,
-          "y": 632
+          "x": 730.0,
+          "y": 612.0
         },
         {
-          "x": 468,
-          "y": 985
+          "x": 730.0,
+          "y": 874.0
         },
         {
-          "x": 15,
-          "y": 985
+          "x": 573.0,
+          "y": 874.0
         }
       ],
       "floorZ": 0,
-      "ceilingHeight": 250,
+      "ceilingHeight": 232,
       "furnishable": false,
       "source": "estimated",
-      "note": "Gemeinschaftsfläche, nicht möblierbar"
+      "note": "Gewendelte Treppe, Gemeinschaftsfläche"
     }
   ],
   "slopes": [
     {
-      "id": "s-west",
-      "name": "Dachschräge West (Wohnzimmer)",
+      "id": "s-wohnen",
+      "name": "Dachschräge Wohnzimmer (links, hinter der Couch)",
       "roomIds": [
-        "wohnen",
-        "treppenhaus"
+        "wohnen"
       ],
       "line": {
         "a": {
-          "x": 15,
-          "y": 15
+          "x": 210.0,
+          "y": 224.0
         },
         "b": {
-          "x": 15,
-          "y": 985
+          "x": 210.0,
+          "y": 600.0
         }
       },
       "inwardSide": -1,
-      "kneeHeight": 100,
-      "pitchDeg": 45,
-      "roomHeight": 250,
-      "extent": 150,
+      "kneeHeight": 148,
+      "pitchDeg": 54.9,
+      "roomHeight": 232,
+      "extent": 59,
       "source": "estimated",
-      "note": "Kniestock, Neigung und Ausdehnung geschätzt – bitte nachmessen"
+      "note": "Kniestock ≈ 1,48 m, volle Höhe 0,59 m vor der Wand (≈ 55°) – aus Fotos und Normmaßen"
     },
     {
-      "id": "s-ost",
-      "name": "Dachschräge Ost (Schlaf- & Arbeitszimmer)",
+      "id": "s-bad",
+      "name": "Dachschräge Bad",
       "roomIds": [
-        "schlafen",
-        "arbeiten"
+        "bad"
       ],
       "line": {
         "a": {
-          "x": 1185,
-          "y": 15
+          "x": 140.0,
+          "y": 612.0
         },
         "b": {
-          "x": 1185,
-          "y": 985
+          "x": 140.0,
+          "y": 736.0
+        }
+      },
+      "inwardSide": -1,
+      "kneeHeight": 55,
+      "pitchDeg": 63.0,
+      "roomHeight": 232,
+      "extent": 90,
+      "source": "estimated",
+      "note": "Kniestock wie Schlafzimmer angenommen – nachmessen"
+    },
+    {
+      "id": "s-schlafen",
+      "name": "Dachschräge Schlafzimmer (Giebelseite außen)",
+      "roomIds": [
+        "schlafen"
+      ],
+      "line": {
+        "a": {
+          "x": 140.0,
+          "y": 1215.0
+        },
+        "b": {
+          "x": 140.0,
+          "y": 1350.0
+        }
+      },
+      "inwardSide": -1,
+      "kneeHeight": 55,
+      "pitchDeg": 63.0,
+      "roomHeight": 232,
+      "extent": 90,
+      "source": "estimated",
+      "note": "Kniestock ≈ 0,5 m, volle Höhe nach ≈ 0,9 m – aus Fotos geschätzt"
+    },
+    {
+      "id": "s-buero",
+      "name": "Dachschräge Arbeitszimmer (Giebelseite außen)",
+      "roomIds": [
+        "buero"
+      ],
+      "line": {
+        "a": {
+          "x": 660.0,
+          "y": 1158.0
+        },
+        "b": {
+          "x": 660.0,
+          "y": 1350.0
         }
       },
       "inwardSide": 1,
-      "kneeHeight": 100,
-      "pitchDeg": 45,
-      "roomHeight": 250,
-      "extent": 150,
+      "kneeHeight": 55,
+      "pitchDeg": 63.0,
+      "roomHeight": 232,
+      "extent": 90,
       "source": "estimated",
-      "note": "Kniestock, Neigung und Ausdehnung geschätzt – bitte nachmessen"
+      "note": "Kniestock ≈ 0,5 m, volle Höhe nach ≈ 0,9 m – aus Fotos geschätzt"
     }
   ],
   "fixtures": [
     {
       "id": "f-kueche-zeile",
-      "name": "Küchenzeile (Fensterseite)",
+      "name": "Küchenzeile (Bestand)",
       "symbol": "kitchenRun",
-      "x": 653.125,
-      "y": 45,
+      "x": 222.0,
+      "y": 775.0,
       "z": 0,
-      "width": 322.25,
-      "depth": 60,
+      "width": 244.0,
+      "depth": 60.0,
       "height": 90,
       "rotation": 0,
-      "color": "#e9e6df",
-      "material": "Einbau",
-      "roomId": "kueche",
-      "solid": true,
-      "source": "estimated"
-    },
-    {
-      "id": "f-kueche-spuele",
-      "name": "Spüle",
-      "symbol": "sink",
-      "x": 653,
-      "y": 43,
-      "z": 88,
-      "width": 80,
-      "depth": 48,
-      "height": 5,
-      "rotation": 0,
-      "color": "#cfd4d8",
-      "material": "Edelstahl",
-      "roomId": "kueche",
-      "solid": false,
-      "source": "estimated"
-    },
-    {
-      "id": "f-kueche-herdzeile",
-      "name": "Küchenzeile mit Herd",
-      "symbol": "kitchenRun",
-      "x": 522,
-      "y": 157.5,
-      "z": 0,
-      "width": 165,
-      "depth": 60,
-      "height": 90,
-      "rotation": 270,
       "color": "#e9e6df",
       "material": "Einbau",
       "roomId": "kueche",
@@ -919,13 +1172,13 @@
       "id": "f-kueche-herd",
       "name": "Kochfeld",
       "symbol": "stove",
-      "x": 522,
-      "y": 165,
+      "x": 245.0,
+      "y": 775.0,
       "z": 88,
-      "width": 58,
-      "depth": 52,
+      "width": 60.0,
+      "depth": 50.0,
       "height": 5,
-      "rotation": 270,
+      "rotation": 0,
       "color": "#2c2f33",
       "material": "Glaskeramik",
       "roomId": "kueche",
@@ -933,16 +1186,16 @@
       "source": "estimated"
     },
     {
-      "id": "f-kueche-kuehlschrank",
-      "name": "Kühl-Hochschrank",
-      "symbol": "fridge",
-      "x": 784.25,
-      "y": 105,
+      "id": "f-kueche-fenster",
+      "name": "Küchenzeile am Fenster mit Spüle",
+      "symbol": "kitchenRun",
+      "x": 130.0,
+      "y": 845.0,
       "z": 0,
-      "width": 60,
-      "depth": 60,
-      "height": 210,
-      "rotation": 90,
+      "width": 80.0,
+      "depth": 60.0,
+      "height": 90,
+      "rotation": 270,
       "color": "#e9e6df",
       "material": "Einbau",
       "roomId": "kueche",
@@ -950,48 +1203,31 @@
       "source": "estimated"
     },
     {
-      "id": "f-wc-toilette",
-      "name": "WC",
-      "symbol": "toilet",
-      "x": 784.25,
-      "y": 383,
-      "z": 0,
-      "width": 38,
-      "depth": 58,
-      "height": 80,
-      "rotation": 90,
-      "color": "#ffffff",
-      "material": "Keramik",
-      "roomId": "wc",
-      "solid": true,
-      "source": "estimated"
-    },
-    {
-      "id": "f-wc-handwaschbecken",
-      "name": "Handwaschbecken",
-      "symbol": "washbasin",
-      "x": 730,
-      "y": 326.75,
-      "z": 0,
-      "width": 45,
-      "depth": 30,
-      "height": 85,
-      "rotation": 0,
-      "color": "#ffffff",
-      "material": "Keramik",
-      "roomId": "wc",
-      "solid": true,
+      "id": "f-kueche-spuele",
+      "name": "Spüle",
+      "symbol": "sink",
+      "x": 130.0,
+      "y": 845.0,
+      "z": 88,
+      "width": 60.0,
+      "depth": 48.0,
+      "height": 5,
+      "rotation": 270,
+      "color": "#cfd4d8",
+      "material": "Edelstahl",
+      "roomId": "kueche",
+      "solid": false,
       "source": "estimated"
     },
     {
       "id": "f-bad-wanne",
       "name": "Badewanne",
       "symbol": "bathtub",
-      "x": 730,
-      "y": 947.5,
+      "x": 230.0,
+      "y": 697.0,
       "z": 0,
-      "width": 165,
-      "depth": 75,
+      "width": 170.0,
+      "depth": 74.0,
       "height": 60,
       "rotation": 180,
       "color": "#ffffff",
@@ -1004,11 +1240,11 @@
       "id": "f-bad-waschtisch",
       "name": "Waschtisch",
       "symbol": "washbasin",
-      "x": 791.75,
-      "y": 700,
+      "x": 349.5,
+      "y": 709.0,
       "z": 0,
-      "width": 60,
-      "depth": 45,
+      "width": 42.0,
+      "depth": 43.0,
       "height": 85,
       "rotation": 90,
       "color": "#ffffff",
@@ -1018,38 +1254,128 @@
       "source": "estimated"
     },
     {
-      "id": "f-bad-waschmaschine",
-      "name": "Waschmaschine",
-      "symbol": "washer",
-      "x": 784.25,
-      "y": 800,
+      "id": "f-wc",
+      "name": "WC",
+      "symbol": "toilet",
+      "x": 705.0,
+      "y": 922.0,
       "z": 0,
-      "width": 60,
-      "depth": 60,
-      "height": 85,
+      "width": 36.0,
+      "depth": 50.0,
+      "height": 80,
       "rotation": 90,
-      "color": "#f4f4f4",
-      "material": "Metall",
-      "roomId": "bad",
+      "color": "#ffffff",
+      "material": "Keramik",
+      "roomId": "wc",
+      "solid": true,
+      "source": "estimated"
+    },
+    {
+      "id": "f-wc-becken",
+      "name": "Handwaschbecken",
+      "symbol": "washbasin",
+      "x": 649.0,
+      "y": 894.0,
+      "z": 0,
+      "width": 38.0,
+      "depth": 24.0,
+      "height": 85,
+      "rotation": 0,
+      "color": "#ffffff",
+      "material": "Keramik",
+      "roomId": "wc",
       "solid": true,
       "source": "estimated"
     },
     {
       "id": "f-treppe",
-      "name": "Treppe (abwärts)",
+      "name": "Treppe (gewendelt, abwärts)",
       "symbol": "stairs",
-      "x": 260,
-      "y": 808.5,
+      "x": 651.5,
+      "y": 742.5,
       "z": 0,
-      "width": 110,
-      "depth": 330,
+      "width": 133.0,
+      "depth": 235.0,
       "height": 0,
       "rotation": 0,
       "color": "#d9d4ca",
-      "material": "Stein",
+      "material": "Holz",
       "roomId": "treppenhaus",
       "solid": false,
       "source": "estimated"
+    }
+  ],
+  "dimensionLines": [
+    {
+      "id": "d-oben",
+      "axis": "x",
+      "pos": -80,
+      "values": [
+        180,
+        210,
+        580,
+        604
+      ],
+      "source": "plan",
+      "note": "Originalplan: 0,30 | 3,70 | 0,24"
+    },
+    {
+      "id": "d-rechts",
+      "axis": "y",
+      "pos": 855,
+      "values": [
+        0,
+        100,
+        200,
+        224,
+        600,
+        1400
+      ],
+      "source": "plan",
+      "note": "Originalplan: 1,00 | 1,00 | 0,24 | 3,76 | 8,00"
+    },
+    {
+      "id": "d-unten",
+      "axis": "x",
+      "pos": 1440,
+      "values": [
+        0,
+        130,
+        140,
+        660,
+        670,
+        800
+      ],
+      "source": "plan",
+      "note": "Originalplan: 1,30 | 0,10 | 5,20 | 0,10 | 1,30"
+    },
+    {
+      "id": "d-links",
+      "axis": "y",
+      "pos": 40,
+      "values": [
+        612,
+        736,
+        745,
+        978,
+        995,
+        1350
+      ],
+      "source": "estimated",
+      "note": "Bad 1,24 | Küche 2,33 | Schlafen 3,55 (abgeleitet)"
+    },
+    {
+      "id": "d-mitte",
+      "axis": "x",
+      "pos": 1395,
+      "values": [
+        100,
+        396,
+        410,
+        730
+      ],
+      "source": "estimated",
+      "note": "Schlafen 2,96 | Büro 3,20 (abgeleitet)"
     }
   ]
 }

@@ -120,6 +120,16 @@ export interface Fixture {
   source: MeasureSource;
 }
 
+/** Maßkette: Koordinatenfolge entlang einer Achse, gezeichnet auf Höhe pos (cm). */
+export interface DimensionLine {
+  id: string;
+  axis: 'x' | 'y';
+  pos: number;
+  values: number[];
+  source: MeasureSource;
+  note?: string;
+}
+
 export interface Apartment {
   schema: 'wohnplaner.apartment';
   version: number;
@@ -132,6 +142,10 @@ export interface Apartment {
   rooms: Room[];
   slopes: RoofSlope[];
   fixtures: Fixture[];
+  /** Maßketten aus dem Originalplan (optional; sonst aus Wandachsen abgeleitet). */
+  dimensionLines?: DimensionLine[];
+  /** Richtung Norden in Grad (0 = Plan-oben, im Uhrzeigersinn). */
+  northDeg?: number;
 }
 
 export type SymbolKind =

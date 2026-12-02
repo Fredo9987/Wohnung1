@@ -1,26 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { defaultApartment } from '../src/model/factory';
-import { convexOverlapDepth, polygonArea, wallLength } from '../src/geometry/geom';
-import { dimensionChains, outerBounds } from '../src/render/planData';
+import { convexOverlapDepth, polygonArea, wallLength, wallPolygon } from '../src/geometry/geom';
 import type { Vec2, Wall } from '../src/model/types';
 
 const apt = defaultApartment();
 
-/** Liegt die Kante a-b auf einer Wandfläche (Achse ± Dicke/2)? */
+/** Liegt die Kante a-b auf einer Kante eines Wandrechtecks (Seiten- oder Stirnfläche)? */
 function onWallFace(a: Vec2, b: Vec2, walls: Wall[]) {
-  return walls.some((w) => {
-    const dx = w.b.x - w.a.x, dy = w.b.y - w.a.y;
-    const L = Math.hypot(dx, dy);
-    const ux = dx / L, uy = dy / L;
-    const nx = -uy, ny = ux;
-    const off = (p: Vec2) => (p.x - w.a.x) * nx + (p.y - w.a.y) * ny;
-    const t = (p: Vec2) => (p.x - w.a.x) * ux + (p.y - w.a.y) * uy;
-    const oa = off(a), ob = off(b);
-    if (Math.abs(oa - ob) > 0.01) return false;
-    if (Math.abs(Math.abs(oa) - w.thickness / 2) > 0.01) return false;
-    const t0 = Math.min(t(a), t(b)), t1 = Math.max(t(a), t(b));
-    return t0 >= -w.thickness / 2 - 0.01 && t1 <= L + w.thickness / 2 + 0.01;
-  });
+  return walls.some((w) =>
+    wallPolygon(w, true).some((p, i, poly) => {
+      const q = poly[(i + 1) % poly.length];
+      const dx = q.x - p.x, dy = q.y - p.y;
+      const L = Math.hypot(dx, dy);
+      if (L < 0.01) return false;
+      const dist = (r: Vec2) => Math.abs(((r.x - p.x) * dy - (r.y - p.y) * dx) / L);
+      const t = (r: Vec2) => ((r.x - p.x) * dx + (r.y - p.y) * dy) / L;
+      return dist(a) < 0.02 && dist(b) < 0.02 && Math.min(t(a), t(b)) >= -0.02 && Math.max(t(a), t(b)) <= L + 0.02;
+    }),
+  );
 }
 
 describe('Wohnungsgeometrie (apartment.json)', () => {
@@ -51,24 +48,52 @@ describe('Wohnungsgeometrie (apartment.json)', () => {
     for (const o of apt.openings) {
       const w = apt.walls.find((x) => x.id === o.wallId)!;
       expect(w, o.id).toBeTruthy();
-      expect(o.offset - o.width / 2).toBeGreaterThanOrEqual(-0.01);
-      expect(o.offset + o.width / 2).toBeLessThanOrEqual(wallLength(w) + 0.01);
+      // Wandrechteck reicht an den Enden um die halbe Wanddicke über die Achse hinaus
+      expect(o.offset - o.width / 2).toBeGreaterThanOrEqual(-w.thickness / 2 - 0.01);
+      expect(o.offset + o.width / 2).toBeLessThanOrEqual(wallLength(w) + w.thickness / 2 + 0.01);
     }
   });
 
-  it('Achs-Maßketten summieren sich zum Achsabstand der Außenwände', () => {
-    const ob = outerBounds(apt);
-    for (const c of dimensionChains(apt)) {
-      const sum = c.segments.reduce((a, s) => a + (s.b - s.a), 0);
-      if (c.level === 1) expect(sum).toBeCloseTo(c.axis === 'x' ? 1200 : 1000, 5);
-      else expect(sum).toBeCloseTo(c.axis === 'x' ? ob.width : ob.height, 5);
-    }
+  it('Maßketten des Originalplans sind in sich konsistent', () => {
+    const dl = Object.fromEntries((apt.dimensionLines ?? []).map((d) => [d.id, d.values]));
+    const seg = (v: number[]) => v.slice(1).map((x, i) => Math.round((x - v[i]) * 100) / 100);
+    expect(seg(dl['d-oben'])).toEqual([30, 370, 24]);
+    expect(seg(dl['d-rechts'])).toEqual([100, 100, 24, 376, 800]);
+    expect(seg(dl['d-unten'])).toEqual([130, 10, 520, 10, 130]);
+    expect(dl['d-unten'].at(-1)! - dl['d-unten'][0]).toBe(800);
+    // Originalplan oben: 3,61 + 0,30 + 3,70 + 0,24 = 7,85
+    expect(361 + 30 + 370 + 24).toBe(785);
+  });
+
+  it('Geometrie stimmt mit den beschrifteten Originalmaßen überein', () => {
+    const bb = (id: string) => {
+      const p = apt.rooms.find((r) => r.id === id)!.polygon;
+      const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+      return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    };
+    expect(bb('wohnen')).toEqual({ w: 370, h: 376 });
+    expect(bb('balkon')).toEqual({ w: 300, h: 200 });
+    const wl = apt.walls.find((w) => w.id === 'w-wohnen-li')!;
+    const wr = apt.walls.find((w) => w.id === 'w-wohnen-re')!;
+    expect(wl.thickness).toBe(30);
+    expect(wr.thickness).toBe(24);
+    // Kniestockwände bei 1,30–1,40 und 6,60–6,70 (Hauptteil 8,00)
+    expect(apt.walls.find((w) => w.id === 'w-kniestock-schlafen')!.a.x).toBeCloseTo(135);
+    expect(apt.walls.find((w) => w.id === 'w-kniestock-buero')!.a.x).toBeCloseTo(665);
+  });
+
+  it('abgeleitete Raummaße entsprechen der Pixelmessung', () => {
+    const area = (id: string) => Math.round(polygonArea(apt.rooms.find((r) => r.id === id)!.polygon) / 100) / 100;
+    expect(area('wohnen')).toBeCloseTo(13.91, 2);
+    expect(area('schlafen')).toBeCloseTo(9.97, 1);
+    expect(area('buero')).toBeCloseTo(10.5, 1);
+    expect(area('kueche')).toBeCloseTo(4.92, 1);
   });
 
   it('Wohnfläche ist plausibel', () => {
     const total = apt.rooms.filter((r) => r.furnishable && r.type !== 'balcony').reduce((a, r) => a + polygonArea(r.polygon), 0) / 10000;
-    expect(total).toBeGreaterThan(60);
-    expect(total).toBeLessThan(120);
+    expect(total).toBeGreaterThan(45);
+    expect(total).toBeLessThan(60);
   });
 
   it('jedes Element ist als geschätzt/Grundriss/gemessen gekennzeichnet', () => {

@@ -1,76 +1,83 @@
 # Annahmen und fehlende Maße
 
-## Ausgangslage
+## Quellen
 
-Im Projektordner lagen beim Erstellen **keine Dateien** vor (kein bemaßter Originalgrundriss, kein Exposé-Grundriss, keine Fotos). Eine Analyse der Pläne und Fotos war daher nicht möglich. Damit die App sofort vollständig nutzbar ist, wurde eine **plausible Platzhalter-Wohnung** modelliert, die alle geforderten Räume und Besonderheiten enthält:
+| Quelle | Verwendung |
+|---|---|
+| Originalplan (schräg fotografiert, maßstäblich) | **Maßgeblich.** Beschriftete Maße direkt übernommen, übrige per perspektivkorrigierter Pixelmessung (± 5–10 cm) |
+| Exposé-Grundriss (nicht maßstäblich) | Nur Topologie: Lage von Räumen, Türen, Treppe, Küche, Sanitär |
+| Exposé-Fotos | Dachschrägen, Kniestock, Fenster- und Türlagen, Einbauküche, Bad |
+| `grundriss-projekt/src/gen.py` | Vorhandene Auswertung des Plans (Wände, Fenster, Türen, Räume, Schrägen in m), 1:1 nach `src/data/apartment.json` übertragen (`scripts/convert_grundriss.py`) |
 
-- Wohnzimmer mit Dachschräge an der linken (westlichen) Wand, Balkon am Nordgiebel
-- Schlafzimmer und Arbeitszimmer mit Dachschräge an der äußeren (östlichen) Seite, Schlafzimmer mit Nische unter der Schräge
-- Küche mit Einbauküche (L-Form + Kühl-Hochschrank), Bad mit Wanne, Waschtisch, Waschmaschine, separates WC
-- L-förmiger Flur, Treppenhaus mit Eingang
-
-**Jedes** Element in `src/data/apartment.json` trägt `"source": "estimated"`. In der App erscheint deshalb oben links der Hinweis „Maße geschätzt“, und die Dachschrägen-Prüfungen weisen auf die Unsicherheit hin.
+Jedes Element in `apartment.json` hat `source`: `plan` = beschriftetes Originalmaß, `estimated` = gemessen/abgeleitet, `measured` = von dir nachgemessen.
 
 ## Koordinatensystem
 
-- Einheit: Zentimeter. Ursprung: Achsschnittpunkt der Außenwände im Nordwesten.
-- x nach Osten (rechts), y nach Süden (unten), z nach oben (über Fertigfußboden).
-- Wände: Achse (Mittellinie) `a → b` + `thickness`. Räume: lichte Innenkontur.
-- Öffnungen: `offset` = Abstand der Öffnungsmitte vom Wandanfang `a`. `swingSide` +1 = Normale (−dy, dx) der Wand.
-- Dachschrägen: Kniestock-Linie (Innenkante) + `inwardSide`, `kneeHeight`, `pitchDeg`, `roomHeight`, `extent` (= (Raumhöhe − Kniestock) / tan(Neigung), wird beim Ändern konsistent gehalten).
+- Zentimeter. x nach rechts, y nach unten, z nach oben. **Plan-oben = Süden** (Südbalkon), Norden zeigt nach unten (≈ 161°).
+- x = 0: linke Traufe des Hauptteils, x = 800: rechte Traufe. y = 0: Außenkante Balkon, y = 600: Wohnzimmer-Innenkante zum Flur, y = 1400: untere Traufe.
+- Wände: Achse `a → b` + `thickness` (aus den Wandrechtecken des Plans abgeleitet).
 
-## Platzhalter-Maße (geschätzt)
+## Gesicherte Maße (beschriftet im Originalplan)
 
-| Element | Wert | Bemerkung |
-|---|---|---|
-| Achsmaß gesamt | 1200 × 1000 cm | außen 1230 × 1030 cm |
-| Wandachsen x | 0 · 480 · 640 · 820 · 1006 · 1200 | Maßkette oben |
-| Wandachsen y | 0 · 306 · 460 · 600 · 620 · 1000 | Maßkette links |
-| Außenwände | 30 cm | Giebel 260 cm, Kniestock 100 cm hoch |
-| Tragende Wände | 24 cm | Mittelwand x = 480, Wand Wohnen/Treppenhaus |
-| Innenwände | 11,5 cm | |
-| Raumhöhe | 250 cm | |
-| Kniestock | 100 cm | beide Traufseiten |
-| Dachneigung | 45° | → Schrägenausdehnung 150 cm |
-| Innentüren | 88,5 × 201 cm (WC 76, Bad 80) | Wohnungstür 101 cm |
-| Fenster | 100–110 × 120–130 cm, Brüstung 90–100 cm | Bad 60 × 90, Brüstung 140 |
-| Dachfenster | 78 × 140 cm, Unterkante 100 cm | |
-| Balkon | 400 × 165 cm | Geländer 100 cm |
+| Maß | Wert |
+|---|---|
+| Hauptteil | 8,00 × 8,00 m |
+| Quer (unten) | 1,30 Abseite · 0,10 Kniestockwand · 5,20 Wohnraum · 0,10 · 1,30 Abseite = 8,00 |
+| Oben | 3,61 · 0,30 · 3,70 · 0,24 = 7,85 ✔ |
+| Rechts | 1,00 · 1,00 · 0,24 · 3,76 (Teilsumme 5,00 ✔) · 8,00 |
+| Wohnzimmer innen | 3,70 × 3,76 m (13,91 m²), Wände 0,30 links / 0,24 rechts / 0,24 zum Balkon |
+| Balkon | 3,00 × 2,00 m (1,00 überdacht + 1,00 auskragend) |
 
-Lichte Raummaße (aus den Achsen abgeleitet): Wohnzimmer 4,53 × 5,93 m (26,9 m²), Küche 3,22 × 2,85 m, WC 1,69 × 1,43 m, Bad 1,69 × 3,79 m, Schlafzimmer 3,59 × 4,39 m + Nische 1,73 × 1,40 m, Arbeitszimmer 3,59 × 3,79 m, Flur 14,3 m², Treppenhaus 4,53 × 3,53 m.
+Die Konsistenz dieser Ketten und ihre Übereinstimmung mit der Geometrie werden in `tests/apartment.test.ts` automatisch geprüft. Außerdem: jede Raumkante liegt exakt auf einer Wandfläche, Räume überschneiden sich nicht, alle Öffnungen liegen in ihrer Wand.
 
-## Mathematische Konsistenz
+## Abgeleitete Maße (geschätzt, ± 5–10 cm)
 
-Automatisch geprüft in `tests/apartment.test.ts`:
+| Raum | Breite | Tiefe | Fläche |
+|---|---|---|---|
+| Schlafzimmer | 2,96 (Gaube) / 2,56 (Schrägenteil) | 3,55 (2,20 + 1,35) | 9,97 m² |
+| Arbeitszimmer | 3,20 (Gaube) / 2,50 (Schrägenteil) | 3,70 (1,78 + 1,92) | 10,50 m² |
+| Küche | 2,44 oben / 1,97 | 2,33 | 4,92 m² |
+| Bad | 2,31 | 1,24 | 2,86 m² |
+| WC | 1,57 | 0,80 | 1,26 m² |
+| Flur | 1,77 (oben) | ≈ 3,5 | 7,35 m² |
 
-- Jede Raumkante liegt exakt auf einer Wandfläche (Achse ± halbe Wanddicke).
-- Räume überschneiden sich nicht.
-- Achs-Maßketten summieren sich zum Gesamtachsmaß (1200 / 1000 cm), Außenmaße = Achsmaß + Außenwanddicke.
-- Alle Öffnungen liegen innerhalb ihrer Wand.
-- Schrägenausdehnung passt zu Kniestock, Neigung und Raumhöhe.
+Wohnfläche ohne Balkon ≈ 51 m² (Grundfläche); die App berechnet zusätzlich die Wohnfläche nach WoFlV unter den Schrägen.
 
-## Was du nachmessen / aus dem Originalgrundriss übernehmen solltest
+## Dachschrägen
 
-Priorität 1 (beeinflusst Platzierung stark):
-1. Alle Achs- bzw. lichten Raummaße (Maßketten des Originalplans).
-2. Kniestockhöhe und Lage der Kniestockwand in Wohn-, Schlaf- und Arbeitszimmer.
-3. Höhe, ab der die Decke waagerecht wird (Raumhöhe / Kehlbalkenlage) bzw. Dachneigung.
-4. Lage und Breite aller Türen inkl. Aufschlagrichtung, Balkontür.
+| Raum | Kniestock | Volle Höhe nach | Raumhöhe | Neigung (abgeleitet) | Quelle |
+|---|---|---|---|---|---|
+| Wohnzimmer (linke Wand hinter der Couch) | ≈ 1,48 m | 0,59 m | ≈ 2,32 m | ≈ 55° | Fotos + Normmaße (Tür 1,97, Balkontür 2,135) |
+| Schlafzimmer (außen, Giebelseite, y 12,15–13,50) | ≈ 0,55 m | ≈ 0,90 m | 2,32 m | ≈ 63° | Fotos |
+| Arbeitszimmer (außen, Giebelseite, y 11,58–13,50) | ≈ 0,55 m | ≈ 0,90 m | 2,32 m | ≈ 63° | Fotos |
+| Bad (Wannenseite) | ≈ 0,55 m (wie Schlafzimmer angenommen) | ≈ 0,90 m | 2,32 m | – | Annahme |
 
-Priorität 2:
-5. Fensterbreiten, Brüstungshöhen, Dachfensterlage.
-6. Wandstärken (tragend / nichttragend).
-7. Lage und Maße von Einbauküche, Wanne/Dusche, WC, Waschtisch, Waschmaschinenplatz.
-8. Nischen, Vorsprünge, Schornstein, Steigschächte (bisher nicht modelliert).
+Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb der Gauben.
 
-## So überträgst du die echten Maße
+## Weitere Annahmen
 
-- **Schnell und konsistent:** App → Mehr → Grundriss bearbeiten → *Maßketten*: Achsabschnitt antippen, echtes Maß eingeben. Der Grundriss wird an dieser Wandachse gestreckt; Räume, Wände, Öffnungen, Einbauten und Möbel aller Varianten wandern mit.
-- **Fein:** Räume (Eckpunkte), Wände, Türen/Fenster, Dachschrägen und Einbauten einzeln bearbeiten und die Herkunft auf „Grundriss“ oder „Gemessen“ setzen.
-- **Direkt:** `src/data/apartment.json` bearbeiten (oder in der App *Nur Grundriss (JSON)* exportieren, ändern, wieder importieren).
+- Raumhöhe überall 2,32 m (im Wohnzimmer aus Fotos ermittelt, für andere Räume übernommen).
+- Fensterbrüstungen 0,90 m (Küche 1,00, WC 1,40) geschätzt; Festverglasung neben der Balkontür bodentief.
+- Türbreiten = Rohbaumaße aus dem Plan (Wohnzimmer 0,885; sonst 0,62–0,80 aus Pixelmessung).
+- Einbauküche als L-Form: Zeile an der Bad-Wand mit Kochfeld, Schenkel am Fenster mit Spüle (aus Foto und Exposé; Längen geschätzt). Kein Hochschrank modelliert.
+- Treppe vereinfacht als gerader Lauf dargestellt (im Original gewendelt); das Treppenhaus ist nicht möblierbar.
+- Abseiten hinter den Kniestockwänden sind nicht als Raum modelliert.
 
-Sobald du mir den Originalgrundriss und die Fotos bereitstellst, kann die Geometrie anhand der echten Maße rekonstruiert werden.
+## Nachmessen (Priorität)
+
+1. Balkontür-Anlage: Plan 1,51 vs. Foto ≈ 1,76 (aktuell 1,76 = 0,82 fest + 0,94 Flügel).
+2. Wohnzimmer: Ecke → Flurtür 2,32 (± 5 cm).
+3. Kniestockhöhe und Schrägentiefe in Schlafzimmer, Arbeitszimmer und Bad.
+4. Raumtiefen Schlafzimmer und Arbeitszimmer.
+5. Brüstungshöhen aller Fenster, Raumhöhe in Schlaf-/Arbeitszimmer.
+6. Küche: Länge der beiden Zeilen, Lage von Spüle/Kochfeld, ggf. Hochschrank.
+
+## Echte Maße übertragen
+
+- **App → Mehr → Grundriss bearbeiten → Maßketten:** Abschnitt antippen, Maß eingeben. Alles ab dieser Kante (Wände, Räume, Öffnungen, Einbauten, Dachschrägen, Möbel aller Varianten, Maßketten) wandert mit. Entspricht der Abschnitt genau einer Wanddicke, wird die Wand dicker oder dünner.
+- **Einzeln:** Räume (Eckpunkte), Wände, Türen/Fenster, Dachschrägen, Einbauten – Herkunft danach auf „Gemessen“ setzen.
+- **Direkt:** `src/data/apartment.json` bearbeiten.
 
 ## Möbelhöhen
 
-Bibliotheksmöbel haben typische Standardhöhen (`heightSource: "default"`). Die Dachschrägen-Prüfung behandelt diese nicht als gesichert: Reserve < 10 cm oder unbekannte Höhe → Warnung, sonst Hinweis. Sobald du eine Höhe einträgst, gilt sie als gemessen.
+Bibliotheksmöbel haben typische Standardhöhen (`heightSource: "default"`). Unter Schrägen gilt: Reserve < 10 cm oder unbekannte Höhe → Warnung, sonst Hinweis. Eine eingetragene Höhe gilt als gemessen.

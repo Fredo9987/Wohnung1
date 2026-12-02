@@ -25,7 +25,7 @@ import { sideDistances, snapAngle, snapItem, snapPoint, snapSegments, type SnapG
 import { footprintParts } from '../checks/footprint';
 import { isFloorCovering } from '../checks/validate';
 import { add, dot, mul, openingGeometry, pointInPolygon, rotate, sub, v, wallSegmentPolygon, wallSolidIntervals } from '../geometry/geom';
-import { planBounds } from '../render/planData';
+import { drawingBounds } from '../render/planData';
 import { catalogById } from '../data/catalog';
 
 export const stageRefGlobal: { current: Konva.Stage | null } = { current: null };
@@ -51,8 +51,8 @@ type Mode =
 
 export function fitView(w: number, h: number, pad = 28): View {
   const apt = useStore.getState().project.apartment;
-  const bb = planBounds(apt);
-  const extra = 75; // Maßketten auf allen Seiten
+  const bb = drawingBounds(apt);
+  const extra = 10;
   const bw = bb.width + extra * 2;
   const bh = bb.height + extra * 2;
   const scale = Math.max(0.05, Math.min((w - pad * 2) / bw, (h - pad * 2) / bh));

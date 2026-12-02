@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('Store', () => {
   it('fügt Möbel hinzu, dupliziert, löscht – mit Rückgängig/Wiederholen', () => {
     const n0 = s().activeLayout().items.length;
-    const id = s().addItem(CATALOG[0], { x: 300, y: 300 });
+    const id = s().addItem(CATALOG[0], { x: 400, y: 420 });
     expect(s().activeLayout().items.length).toBe(n0 + 1);
     expect(s().activeLayout().items.find((i) => i.id === id)!.roomId).toBe('wohnen');
     s().duplicateItem(id);
@@ -28,7 +28,7 @@ describe('Store', () => {
   });
 
   it('Drehung wird normalisiert', () => {
-    const id = s().addItem(CATALOG[0], { x: 300, y: 300 });
+    const id = s().addItem(CATALOG[0], { x: 400, y: 420 });
     s().rotateItem(id, -90);
     expect(s().activeLayout().items.find((i) => i.id === id)!.rotation).toBe(270);
   });
@@ -48,29 +48,40 @@ describe('Store', () => {
   });
 
   it('Dachschräge: Neigung ↔ Ausdehnung bleiben konsistent', () => {
-    s().setSlopeParam('s-west', 'pitchDeg', 30);
-    const sl = s().project.apartment.slopes.find((x) => x.id === 's-west')!;
-    expect(sl.extent).toBeCloseTo(150 / Math.tan((30 * Math.PI) / 180), 0);
-    s().setSlopeParam('s-west', 'extent', 150);
-    expect(s().project.apartment.slopes.find((x) => x.id === 's-west')!.pitchDeg).toBeCloseTo(45, 1);
+    s().setSlopeParam('s-wohnen', 'pitchDeg', 45);
+    const sl = s().project.apartment.slopes.find((x) => x.id === 's-wohnen')!;
+    expect(sl.extent).toBeCloseTo(84, 0); // (2,32 − 1,48) / tan 45°
+    s().setSlopeParam('s-wohnen', 'extent', 59);
+    expect(s().project.apartment.slopes.find((x) => x.id === 's-wohnen')!.pitchDeg).toBeCloseTo(54.9, 0);
   });
 
-  it('Strecken einer Achse verschiebt Wände, Räume, Öffnungen und Möbel konsistent', () => {
+  it('Maßkette ändern: Wohnzimmerbreite 3,70 → 3,80 verschiebt Wand, Raum, Fenster und Möbel konsistent', () => {
     const p = structuredClone(s().project);
     const before = p.layouts[0].items.map((i) => ({ ...i }));
-    stretchProject(p, 'x', 480, 20);
+    stretchProject(p, 'x', 210, 580, 10);
     const wohnen = p.apartment.rooms.find((r) => r.id === 'wohnen')!;
-    expect(Math.max(...wohnen.polygon.map((q) => q.x))).toBeCloseTo(488);
-    const kueche = p.apartment.rooms.find((r) => r.id === 'kueche')!;
-    expect(Math.min(...kueche.polygon.map((q) => q.x))).toBeCloseTo(512);
-    const ext = p.apartment.walls.find((w) => w.id === 'w-ext-nord')!;
-    expect(ext.b.x).toBe(1220);
-    const kf = p.apartment.openings.find((o) => o.id === 'o-kueche-fenster')!;
-    expect(kf.offset).toBeCloseTo(673);
-    const bed = p.layouts[0].items.find((i) => i.symbol === 'bed')!;
-    expect(bed.x).toBe(before.find((b) => b.id === bed.id)!.x + 20);
+    const xs = wohnen.polygon.map((q) => q.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBe(380);
+    expect(p.apartment.walls.find((w) => w.id === 'w-wohnen-re')!.a.x).toBeCloseTo(602);
+    expect(p.apartment.dimensionLines!.find((d) => d.id === 'd-oben')!.values).toEqual([180, 210, 590, 614]);
+    const table = p.layouts[0].items.find((i) => i.catalogId === 'bistro-70')!;
+    expect(table.x).toBe(before.find((b) => b.id === table.id)!.x); // links der Kante: bleibt
+    const wc = p.apartment.fixtures.find((f) => f.id === 'f-wc')!;
+    expect(wc.x).toBeCloseTo(715); // rechts der Kante: wandert mit
+    const fenster = p.apartment.openings.find((o) => o.id === 'o-wohnen-fenster')!;
+    expect(fenster.offset).toBeCloseTo(210.5);
     const r = validate(p.apartment, p.layouts[0].items, p.settings);
     expect(r.issues.filter((i) => i.severity === 'error')).toEqual([]);
+  });
+
+  it('Maßkette ändern: Wandstärke 0,30 → 0,36 macht die Wand dicker', () => {
+    const p = structuredClone(s().project);
+    stretchProject(p, 'x', 180, 210, 6);
+    const w = p.apartment.walls.find((x) => x.id === 'w-wohnen-li')!;
+    expect(w.thickness).toBe(36);
+    expect(w.a.x).toBeCloseTo(198);
+    const wohnen = p.apartment.rooms.find((r) => r.id === 'wohnen')!;
+    expect(Math.min(...wohnen.polygon.map((q) => q.x))).toBe(216);
   });
 
   it('Projekt-JSON: Export und Import sind verlustfrei', () => {

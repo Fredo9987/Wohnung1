@@ -2,8 +2,8 @@ import type { Apartment, FurnitureItem, Vec2 } from '../model/types';
 import { LIGHT, type PlanTheme } from './theme';
 import { symbolPrims } from './symbols';
 import { esc, primToSvg } from './svgPrims';
-import { dimensionChains, planBounds, roomMetrics, slopeBands, slopeContours } from './planData';
-import { add, doorSwingPolygon, mul, openingGeometry, perp, slopeDistanceForHeight, slopeInward, wallDir, wallSegmentPolygon, wallSolidIntervals, DEG, round } from '../geometry/geom';
+import { dimensionChains, drawingBounds, planBounds, roomMetrics, slopeBands, slopeContours } from './planData';
+import { add, slopeBand, doorSwingPolygon, mul, openingGeometry, perp, slopeDistanceForHeight, slopeInward, wallDir, wallSegmentPolygon, wallSolidIntervals, DEG, round } from '../geometry/geom';
 
 const pts = (p: Vec2[]) => p.map((q) => `${round(q.x, 2)},${round(q.y, 2)}`).join(' ');
 const FONT = "-apple-system, 'Helvetica Neue', Arial, sans-serif";
@@ -11,11 +11,12 @@ const FONT = "-apple-system, 'Helvetica Neue', Arial, sans-serif";
 /** Vollständiger Grundriss als eigenständige SVG-Datei (Einheit 1 = 1 cm). */
 export function exportSvg(apt: Apartment, items: FurnitureItem[], title: string, theme: PlanTheme = LIGHT): { svg: string; width: number; height: number } {
   const bb = planBounds(apt);
-  const m = 130;
-  const x0 = bb.minX - m;
-  const y0 = bb.minY - m;
-  const W = bb.width + 2 * m;
-  const H = bb.height + 2 * m + 60;
+  const db = drawingBounds(apt);
+  const m = 40;
+  const x0 = db.minX - m;
+  const y0 = db.minY - m;
+  const W = db.width + 2 * m;
+  const H = db.height + 2 * m + 70;
   const out: string[] = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${W} ${H}" width="${Math.round(W * 2)}" height="${Math.round(H * 2)}" font-family="${FONT}">`);
   out.push(`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${theme.dark ? theme.bg : '#ffffff'}"/>`);
@@ -25,7 +26,8 @@ export function exportSvg(apt: Apartment, items: FurnitureItem[], title: string,
   apt.slopes.forEach((s, si) => {
     const rooms = apt.rooms.filter((r) => s.roomIds.includes(r.id));
     out.push(`<clipPath id="slope${si}">${rooms.map((r) => `<polygon points="${pts(r.polygon)}"/>`).join('')}</clipPath>`);
-    out.push(`<g clip-path="url(#slope${si})">`);
+    out.push(`<clipPath id="band${si}"><polygon points="${pts(slopeBand(s, -1, s.extent))}"/></clipPath>`);
+    out.push(`<g clip-path="url(#slope${si})"><g clip-path="url(#band${si})">`);
     const fills = [theme.slopeA, theme.slopeB, theme.slopeC];
     for (const b of slopeBands(s)) out.push(`<polygon points="${pts(b.poly)}" fill="${fills[b.level]}"/>`);
     const n = slopeInward(s);
@@ -37,6 +39,7 @@ export function exportSvg(apt: Apartment, items: FurnitureItem[], title: string,
       const p1 = add(add(p0, mul(n, d150)), mul(dir, d150));
       out.push(`<line x1="${round(p0.x, 2)}" y1="${round(p0.y, 2)}" x2="${round(p1.x, 2)}" y2="${round(p1.y, 2)}" stroke="${theme.hatch}" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
     }
+    out.push('</g>');
     for (const c of slopeContours(s)) out.push(`<polyline points="${pts([c.poly[0], c.poly[1]])}" fill="none" stroke="${theme.slopeLine}" stroke-dasharray="6 4" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
     out.push('</g>');
   });
@@ -114,8 +117,8 @@ export function exportSvg(apt: Apartment, items: FurnitureItem[], title: string,
   }
   // Titel
   const date = new Date().toLocaleDateString('de-DE');
-  out.push(`<text x="${bb.minX}" y="${bb.maxY + 70}" font-size="18" font-weight="600" fill="${theme.text}">${esc(title)}</text>`);
-  out.push(`<text x="${bb.minX}" y="${bb.maxY + 92}" font-size="12" fill="${theme.textMuted}">${esc(`Wohnungsplaner · ${date} · Maße in cm · schraffiert: Deckenhöhe unter 1,50 m · ${apt.notes.some((n) => n.includes('PLATZHALTER')) ? 'Geometrie geschätzt' : ''}`)}</text>`);
+  out.push(`<text x="${bb.minX}" y="${db.maxY + 45}" font-size="18" font-weight="600" fill="${theme.text}">${esc(title)}</text>`);
+  out.push(`<text x="${bb.minX}" y="${db.maxY + 67}" font-size="12" fill="${theme.textMuted}">${esc(`Wohnungsplaner · ${date} · Maße in cm · schraffiert: Deckenhöhe unter 1,50 m · ${apt.rooms.some((r) => r.source === 'estimated') ? 'Maße teils geschätzt' : ''}`)}</text>`);
   out.push('</svg>');
   return { svg: out.join('\n'), width: W, height: H };
 }

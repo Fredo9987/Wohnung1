@@ -2,7 +2,7 @@
 
 Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert für das iPhone (Safari, Homescreen), funktioniert ebenso auf dem MacBook. Kein Konto, kein Backend, keine kostenpflichtigen Dienste.
 
-> **Wichtig:** Beim Erstellen lagen weder der bemaßte Originalgrundriss noch das Exposé noch Fotos vor. Die Wohnungsgeometrie in `src/data/apartment.json` ist eine **plausible Platzhalter-Geometrie** und vollständig als `"source": "estimated"` markiert. Sie lässt sich in der App (Mehr → Grundriss bearbeiten) oder direkt in der JSON-Datei korrigieren. Siehe [docs/ANNAHMEN.md](docs/ANNAHMEN.md).
+> **Geometrie:** Rekonstruiert aus dem maßstäblichen Originalplan (perspektivkorrigiert), dem Exposé und den Fotos der Dachgeschosswohnung (≈ 51 m² + Balkon). Beschriftete Originalmaße sind als `plan`, abgeleitete als `estimated` markiert und in der App korrigierbar. Details und Nachmess-Liste: [docs/ANNAHMEN.md](docs/ANNAHMEN.md).
 
 ## Funktionen
 
@@ -26,7 +26,7 @@ Persönlicher, maßstabsgetreuer 2D-Wohnungsplaner als Web-App (PWA). Optimiert 
 ```bash
 npm install
 npm run dev        # Entwicklungsserver auf http://localhost:5173 (auch im WLAN erreichbar)
-npm test           # 50 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
+npm test           # 55 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
 npm run build      # Produktionsbuild nach dist/ (inkl. Service Worker + Manifest)
 npm run preview    # Produktionsbuild lokal ansehen (Port 4173)
 ```
@@ -100,7 +100,7 @@ Alle Bibliotheken sind miteinander kompatibel (react-konva 19 ↔ React 19, vite
 
 ```
 src/
-  data/apartment.json   Wohnungsgeometrie (editierbar, alle Maße markiert)
+  data/apartment.json   Wohnungsgeometrie (editierbar, Herkunft jedes Maßes markiert)
   data/catalog.ts       Möbelbibliothek mit Standardmaßen
   data/variants.ts      4 Einrichtungsvorschläge
   model/types.ts        Datenmodell (2D + 3D)
@@ -111,6 +111,7 @@ src/
   store/                Zustand-Store, Undo/Redo, IndexedDB
   ui/                   Panels, Bottom Sheet, Formulare
 tests/                  Vitest
+scripts/                Übernahme der Geometrie aus dem Grundriss-Projekt
 docs/                   Annahmen, Architektur/3D
 ```
 

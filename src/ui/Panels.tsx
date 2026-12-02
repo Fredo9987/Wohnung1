@@ -157,7 +157,7 @@ export function IssuesPanel({ onPick }: { onPick?: () => void }) {
       </div>
       {estimated && (
         <div className="mb-3 rounded-xl bg-amber-400/15 p-3 text-[13px] text-amber-900 dark:text-amber-100">
-          Die Wohnungsgeometrie ist derzeit <b>geschätzt</b> (Platzhalter). Alle Prüfungen sind nur so genau wie die hinterlegten Maße.
+          Teile der Wohnungsgeometrie sind aus dem Planfoto <b>abgeleitet</b> (± 5–10 cm). Alle Prüfungen sind nur so genau wie die hinterlegten Maße – siehe Hilfe › Annahmen.
         </div>
       )}
       {list.length === 0 && <p className="py-6 text-center text-sm text-neutral-500">Keine Probleme gefunden. 🎉</p>}
@@ -396,18 +396,18 @@ function PickList({ items, onPick }: { items: { id: string; title: string; sub: 
 function ChainEditor() {
   const apt = useStore((s) => s.project.apartment);
   const stretch = useStore((s) => s.stretch);
-  const chains = dimensionChains(apt).filter((c) => c.level === 1);
+  const chains = dimensionChains(apt);
   const [edit, setEdit] = useState<{ axis: 'x' | 'y'; a: number; b: number } | null>(null);
   const [val, setVal] = useState(0);
   return (
     <div>
       <p className="mb-3 text-[13px] text-neutral-500">
-        Achsmaße zwischen den Wandachsen. Ändere einen Abschnitt, um den Grundriss an dieser Stelle zu strecken oder zu stauchen – Wände, Räume, Öffnungen, Einbauten und Möbel jenseits der Achse wandern mit. So bleiben die Maßketten mathematisch konsistent.
+        Maßketten des Grundrisses. Ändere einen Abschnitt, um den Grundriss an dieser Stelle zu strecken oder zu stauchen – Wände, Räume, Öffnungen, Einbauten und Möbel jenseits der Achse wandern mit. So bleiben die Maßketten mathematisch konsistent.
       </p>
       {chains.map((c) => {
         const sum = c.segments.reduce((a, s) => a + (s.b - s.a), 0);
         return (
-          <Section key={c.axis} title={c.axis === 'x' ? 'Waagrecht (West → Ost)' : 'Senkrecht (Nord → Süd)'} right={<span className="text-xs tabular-nums text-neutral-500">Summe {round(sum, 1).toLocaleString('de-DE')} cm</span>}>
+          <Section key={c.id ?? c.axis + c.pos} title={`${c.axis === 'x' ? 'Waagrecht' : 'Senkrecht'} · ${apt.dimensionLines?.find((x) => x.id === c.id)?.note ?? ''}`} right={<span className="text-xs tabular-nums text-neutral-500">Summe {round(sum, 1).toLocaleString('de-DE')} cm</span>}>
             <div className="flex flex-wrap gap-1.5">
               {c.segments.map((s) => (
                 <button
@@ -433,7 +433,7 @@ function ChainEditor() {
         {edit && (
           <div>
             <p className="mb-3 text-sm text-neutral-500">
-              Abschnitt {round(edit.a, 1)} → {round(edit.b, 1)} cm ({edit.axis === 'x' ? 'waagrecht' : 'senkrecht'}). Die Wand auf Achse {round(edit.b, 1)} und alles dahinter wird verschoben.
+              Abschnitt {round(edit.a, 1)} → {round(edit.b, 1)} cm ({edit.axis === 'x' ? 'waagrecht' : 'senkrecht'}). Alles ab {round(edit.b, 1)} cm wird verschoben (entspricht genau einer Wanddicke: die Wand wird dicker/dünner).
             </p>
             <NumberField label="Neues Achsmaß" value={val} onChange={setVal} min={1} />
             <div className="mt-4 flex gap-2">
@@ -441,7 +441,7 @@ function ChainEditor() {
                 variant="primary"
                 onClick={() => {
                   const delta = val - (edit.b - edit.a);
-                  if (Math.abs(delta) > 0.001) stretch(edit.axis, edit.b - 0.02, delta);
+                  if (Math.abs(delta) > 0.001) stretch(edit.axis, edit.a, edit.b, delta);
                   setEdit(null);
                 }}
               >

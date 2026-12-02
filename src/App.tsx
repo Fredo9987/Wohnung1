@@ -325,7 +325,7 @@ function CanvasOverlay({ fit, toggleFullscreen, focusMode, desktop, pendingMeasu
       )}
       {estimated && !focusMode && tool !== 'measure' && (
         <button type="button" onClick={() => useStore.getState().setSheet('help')} className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-amber-400/90 px-2.5 py-1 text-[11.5px] font-semibold text-amber-950 shadow">
-          <IconHelp size={14} /> Maße geschätzt
+          <IconHelp size={14} /> Maße teils geschätzt
         </button>
       )}
       <div className={cx('absolute right-2 z-10 flex flex-col gap-2', desktop ? 'bottom-4' : 'bottom-3')}>

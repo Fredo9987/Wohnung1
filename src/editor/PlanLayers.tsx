@@ -18,6 +18,7 @@ import {
   rotate,
   v,
   slopeDistanceForHeight,
+  slopeBand,
   DEG,
 } from '../geometry/geom';
 import { dimensionChains, planBounds, roomMetrics, slopeBands, slopeContours } from '../render/planData';
@@ -133,9 +134,18 @@ export const SlopesLayer = memo(function SlopesLayer({ apt, theme, scale, showLa
             {bands.map((b, i) => (
               <Line key={i} points={flat(b.poly)} closed fill={fills[b.level]} perfectDrawEnabled={false} />
             ))}
-            {hatch.map((h, i) => (
-              <Line key={`h${i}`} points={h} stroke={theme.hatch} strokeWidth={1} strokeScaleEnabled={false} perfectDrawEnabled={false} />
-            ))}
+            <Group
+              clipFunc={(ctx) => {
+                const band = slopeBand(s, -1, s.extent);
+                ctx.beginPath();
+                band.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+                ctx.closePath();
+              }}
+            >
+              {hatch.map((h, i) => (
+                <Line key={`h${i}`} points={h} stroke={theme.hatch} strokeWidth={1} strokeScaleEnabled={false} perfectDrawEnabled={false} />
+              ))}
+            </Group>
             {contours.map((c) => (
               <Line key={`c${c.h}`} points={flat([c.poly[0], c.poly[1]])} stroke={theme.slopeLine} strokeWidth={c.h === 200 ? 1.4 : 1} dash={[6, 4]} strokeScaleEnabled={false} />
             ))}
@@ -144,7 +154,7 @@ export const SlopesLayer = memo(function SlopesLayer({ apt, theme, scale, showLa
               rooms.flatMap((r) =>
                 contours.filter((c) => c.h === 150 || c.h === 200).map((c) => {
                   const ys = r.polygon.map((p) => dot2(p, dirAB));
-                  const startT = Math.min(...ys) - dot2(s.line.a, dirAB);
+                  const startT = Math.max(0, Math.min(...ys) - dot2(s.line.a, dirAB));
                   const pos = add(add(s.line.a, mul(dirAB, startT + 12 / scale)), mul(n, c.d));
                   const vertical = Math.abs(dirAB.y) > Math.abs(dirAB.x);
                   return (

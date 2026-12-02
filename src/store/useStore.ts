@@ -92,7 +92,7 @@ interface State {
   // Geometrie
   updateApartment: (fn: (a: Apartment) => void) => void;
   resetApartment: () => void;
-  stretch: (axis: 'x' | 'y', at: number, delta: number) => void;
+  stretch: (axis: 'x' | 'y', a: number, b: number, delta: number) => void;
   setSlopeParam: (id: string, key: 'kneeHeight' | 'pitchDeg' | 'roomHeight' | 'extent', value: number) => void;
 
   // Eigene Möbel
@@ -325,9 +325,9 @@ export const useStore = create<State>((set, get) => ({
     get().commit((d) => {
       d.apartment = defaultApartment();
     }),
-  stretch: (axis, at, delta) =>
+  stretch: (axis, a, b, delta) =>
     get().commit((d) => {
-      stretchProject(d, axis, at, delta);
+      stretchProject(d, axis, a, b, delta);
     }),
   setSlopeParam: (id, key, value) =>
     get().updateApartment((a) => {
@@ -349,31 +349,36 @@ export const useStore = create<State>((set, get) => ({
 }));
 
 /**
- * Streckt den Grundriss an einer Wandachse: die Wand auf der Achse (inkl. beider Wandflächen) und alles
- * jenseits davon wird um delta verschoben.
- * Wände, die die Achse überspannen, werden länger/kürzer; Öffnungen behalten ihre Lage relativ
- * zu ihrer Seite; Möbel aller Varianten jenseits der Achse wandern mit.
+ * Ändert einen Maßketten-Abschnitt [a, b] entlang einer Achse um delta.
+ * - Ist [a, b] genau die Dicke einer Wand, wird diese Wand dicker/dünner.
+ * - Alles ab b (Wandflächen, Raumkanten, Wände, Öffnungen, Einbauten, Möbel aller Varianten,
+ *   Dachschrägen, Maßketten) wird um delta verschoben; Wände, die b überspannen, werden länger.
+ * So bleiben Räume, Wände und Maßketten konsistent.
  */
-export function stretchProject(d: Project, axis: 'x' | 'y', axisValue: number, delta: number) {
-  const onAxis = d.apartment.walls.filter((w) => w.kind !== 'railing' && Math.abs(w.a[axis] - axisValue) < 0.05 && Math.abs(w.b[axis] - axisValue) < 0.05);
-  const half = onAxis.reduce((m, w) => Math.max(m, w.thickness / 2), 0);
-  const at = axisValue - half - 0.05;
+export function stretchProject(d: Project, axis: 'x' | 'y', a: number, b: number, delta: number) {
+  const at = b - 0.5;
   const mv = (p: Vec2) => {
-    if (p[axis] > at + 0.01) p[axis] += delta;
+    if (p[axis] > at) p[axis] += delta;
   };
   const apt = d.apartment;
+  // Wanddicken-Abschnitt?
+  const thick = apt.walls.filter((w) => Math.abs(w.a[axis] - w.b[axis]) < 0.01 && Math.abs(w.a[axis] - w.thickness / 2 - a) < 0.5 && Math.abs(w.a[axis] + w.thickness / 2 - b) < 0.5);
   for (const w of apt.walls) {
-    const a0 = { ...w.a };
-    const dirLen = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
-    const ux = (w.b.x - w.a.x) / dirLen;
-    const uy = (w.b.y - w.a.y) / dirLen;
-    // Öffnungen: absolute Mittelpunkte vorher berechnen
-    const ops = apt.openings.filter((o) => o.wallId === w.id).map((o) => ({ o, c: { x: a0.x + ux * o.offset, y: a0.y + uy * o.offset } }));
+    const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1;
+    const ux = (w.b.x - w.a.x) / L;
+    const uy = (w.b.y - w.a.y) / L;
+    const ops = apt.openings.filter((o) => o.wallId === w.id).map((o) => ({ o, c: { x: w.a.x + ux * o.offset, y: w.a.y + uy * o.offset } }));
+    if (thick.includes(w)) {
+      w.thickness = Math.round((w.thickness + delta) * 100) / 100;
+      w.a[axis] += delta / 2;
+      w.b[axis] += delta / 2;
+      continue;
+    }
     mv(w.a);
     mv(w.b);
     for (const { o, c } of ops) {
       mv(c);
-      o.offset = Math.round((Math.hypot(c.x - w.a.x, c.y - w.a.y)) * 100) / 100;
+      o.offset = Math.round(Math.hypot(c.x - w.a.x, c.y - w.a.y) * 100) / 100;
     }
   }
   for (const r of apt.rooms) r.polygon.forEach(mv);
@@ -386,6 +391,10 @@ export function stretchProject(d: Project, axis: 'x' | 'y', axisValue: number, d
     mv(c);
     f.x = c.x;
     f.y = c.y;
+  }
+  for (const dl of apt.dimensionLines ?? []) {
+    if (dl.axis === axis) dl.values = dl.values.map((v) => (v > at ? v + delta : v));
+    else if (dl.pos > at) dl.pos += delta;
   }
   for (const l of d.layouts)
     for (const it of l.items) {
