@@ -34,3 +34,22 @@ describe('Zombie-Modus: Spielwelt', () => {
     expect(waveSpec(8, false).kind(0)).toBe('brute');
   });
 });
+
+describe('Zombie-Modus: Schaden pro Welle', () => {
+  it('Pistole: Welle n braucht n Kopftreffer bzw. n+1 Körpertreffer', async () => {
+    const { shotDamage, ZOMBIES } = await import('../src/game/rules');
+    const hp = ZOMBIES.normal.hp;
+    for (let n = 1; n <= 10; n++) {
+      const head = shotDamage('pistole', n, true);
+      const body = shotDamage('pistole', n, false);
+      expect(Math.ceil(hp / head - 1e-9), `Welle ${n} Kopf`).toBe(n);
+      expect(Math.ceil(hp / body - 1e-9), `Welle ${n} Körper`).toBe(n + 1);
+      expect(head).toBeGreaterThan(body);
+    }
+  });
+  it('Waffen werden pro Welle schneller, aber gedeckelt', async () => {
+    const { weaponStats } = await import('../src/game/rules');
+    expect(weaponStats('pistole', 5).rate).toBeGreaterThan(weaponStats('pistole', 1).rate);
+    expect(weaponStats('gewehr', 50).reload).toBeGreaterThan(0.5);
+  });
+});

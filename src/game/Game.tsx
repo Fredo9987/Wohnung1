@@ -10,7 +10,7 @@ import { itemGeometry } from '../view3d/Furniture3D';
 import { hexTiles, oakFloor, tiles } from '../view3d/textures';
 import { labelPoint } from '../render/planData';
 import { buildGrid, cellOf, flowDir, flowField, isFree, isWall, lineFree, randomCellIn, scaleApartment, scaleItems, nearestFree, cellCenter, type Grid } from './world';
-import { HEADSHOT_BONUS, SHOP, WAVE_BONUS, WEAPONS, WEAPON_ORDER, ZOMBIES, initialHud, loadHighscore, saveHighscore, useGameMode, useHud, waveSpec, type WeaponId, type ZombieKind } from './rules';
+import { shotDamage, shotsNeeded, weaponStats, HEADSHOT_BONUS, SHOP, WAVE_BONUS, WEAPONS, WEAPON_ORDER, ZOMBIES, initialHud, loadHighscore, saveHighscore, useGameMode, useHud, waveSpec, type WeaponId, type ZombieKind } from './rules';
 import { initAudio, isMuted, setMuted, sfxCoin, sfxEmpty, sfxGroan, sfxHit, sfxHurt, sfxReload, sfxShot, sfxWave } from './audio';
 
 const M = 0.01;
@@ -79,6 +79,7 @@ const G = {
   weapon: 'pistole' as WeaponId,
   cd: 0,
   reloadT: 0,
+  reloadMax: 1,
   triggerHeld: false,
   recoil: 0,
   switchT: 0,
@@ -185,7 +186,8 @@ function startWave() {
   G.spawned = 0;
   G.spawnT = 1;
   G.shopOpen = false;
-  banner(`Welle ${G.wave}`, 2.2);
+  const need = shotsNeeded(G.wave);
+  banner(`Welle ${G.wave} · ${need.head}× Kopf oder ${need.body}× Körper`, 2.8);
   sfxWave();
 }
 
@@ -207,8 +209,8 @@ function spawnZombie() {
       x: p.x,
       y: p.y,
       yaw: Math.atan2(G.px - p.x, G.py - p.y),
-      hp: def.hp * spec.hpScale,
-      maxHp: def.hp * spec.hpScale,
+      hp: def.hp,
+      maxHp: def.hp,
       speed: def.speed * spec.speedScale * (0.9 + Math.random() * 0.2),
       damage: def.damage,
       size: def.size,
@@ -307,7 +309,7 @@ function shoot(origin: THREE.Vector3, dir: THREE.Vector3, muzzle: THREE.Vector3)
       anyHit = true;
       head ||= best.head;
       const z = best.z;
-      z.hp -= def.damage * (best.head ? 2 : 1);
+      z.hp -= shotDamage(G.weapon, G.wave, best.head);
       z.hit = 0.1;
       // Rückstoß
       z.x += d.x * (def.pellets > 1 ? 6 : 10) / z.size;
@@ -333,8 +335,8 @@ function tryReload() {
   const a = G.ammo[G.weapon];
   const def = WEAPONS[G.weapon];
   if (G.reloadT > 0 || a.mag >= def.mag || a.reserve <= 0) return;
-  G.reloadT = def.reload;
-  sfxReload(def.reload);
+  G.reloadT = G.reloadMax = weaponStats(G.weapon, G.wave).reload;
+  sfxReload(G.reloadT);
 }
 
 function selectWeapon(id: WeaponId) {
@@ -487,7 +489,7 @@ function update(dt: number, camera: THREE.Camera) {
       else if (pressed) sfxEmpty();
     } else {
       ammo.mag--;
-      G.cd = 1 / def.rate;
+      G.cd = 1 / weaponStats(G.weapon, G.wave).rate;
       G.recoil = Math.min(1, G.recoil + (G.weapon === 'schrot' ? 1 : G.weapon === 'gewehr' ? 0.35 : 0.6));
       G.flash = 0.05;
       sfxShot(G.weapon);
@@ -803,7 +805,7 @@ function GameScene({ world, apt, items }: { world: World; apt: ReturnType<typeof
       g.position.copy(camera.position);
       g.quaternion.copy(camera.quaternion);
       const moving = Math.hypot(input.mx, input.my) > 0.1 || input.keys.size > 0;
-      const reload = G.reloadT > 0 ? Math.sin((1 - G.reloadT / WEAPONS[G.weapon].reload) * Math.PI) : 0;
+      const reload = G.reloadT > 0 ? Math.sin((1 - G.reloadT / G.reloadMax) * Math.PI) : 0;
       g.translateX(0.17 + (moving ? Math.cos(G.bob * 0.5) * 0.012 : 0));
       g.translateY(-0.16 - reload * 0.12 - G.switchT * 0.5 + (moving ? Math.abs(Math.sin(G.bob * 0.5)) * 0.012 : 0));
       g.translateZ(-0.36 + G.recoil * 0.06);
@@ -1138,7 +1140,7 @@ function Hud({ onExit }: { onExit: () => void }) {
       </button>
       {/* Banner */}
       {h.banner && (
-        <div key={h.banner} className="fade-up absolute left-1/2 top-[22%] -translate-x-1/2 whitespace-nowrap text-center text-[34px] font-black tracking-wide text-[#ffdf6b] sm:text-[44px]">
+        <div key={h.banner} className="fade-up absolute left-1/2 top-[20%] w-[92vw] max-w-[760px] -translate-x-1/2 text-center text-[28px] font-black leading-tight tracking-wide text-[#ffdf6b] sm:text-[40px]">
           {h.banner}
         </div>
       )}
