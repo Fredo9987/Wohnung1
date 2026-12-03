@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
+import { create } from 'zustand';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { activeItems, selectedItem, useStore } from '../store/useStore';
@@ -78,7 +79,7 @@ function Apartment3D({ cut, showCeiling, pastel }: { cut: boolean; showCeiling: 
       wall: new THREE.MeshStandardMaterial({ color: pastel ? '#f8f3ff' : '#f5f2ec', roughness: 0.95, clippingPlanes: clip, side: THREE.DoubleSide }),
       slope: new THREE.MeshStandardMaterial({ color: pastel ? '#fff0ea' : '#f0ede8', roughness: 0.95, side: THREE.DoubleSide, clippingPlanes: clip }),
       ceil: new THREE.MeshStandardMaterial({ color: '#fbfaf8', roughness: 1, side: THREE.DoubleSide }),
-      glass: new THREE.MeshPhysicalMaterial({ color: '#d8ecff', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false, clippingPlanes: clip }),
+      glass: new THREE.MeshStandardMaterial({ color: '#d8ecff', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false, clippingPlanes: clip }),
       leaf: new THREE.MeshStandardMaterial({ color: '#fbfbfa', roughness: 0.6, clippingPlanes: clip }),
       frame: new THREE.MeshStandardMaterial({ color: '#fafafa', roughness: 0.5, clippingPlanes: clip }),
       skirting: new THREE.MeshStandardMaterial({ color: '#cfae86', roughness: 0.6 }),
@@ -136,8 +137,8 @@ function SunLights({ az, alt, center, shadowSize }: { az: number; alt: number; c
       scene.remove(l.target);
     };
   }, [scene, target, invalidate]);
-  const lamps = items.filter((i) => i.symbol === 'floorLamp').slice(0, 4);
-  const roomLights = apt.rooms.filter((r) => r.type !== 'balcony' && r.type !== 'stairwell');
+  const lamps = items.filter((i) => i.symbol === 'floorLamp').slice(0, isMobile() ? 1 : 4);
+  const roomLights = apt.rooms.filter((r) => (isMobile() ? ['living', 'bedroom', 'office'] : ['living', 'bedroom', 'office', 'kitchen', 'hall', 'bath', 'wc']).includes(r.type));
   return (
     <>
       <Sky distance={4500} sunPosition={[dir.x, dir.y, dir.z]} turbidity={6} rayleigh={alt > 0 ? 1.2 : 0.4} mieCoefficient={0.006} mieDirectionalG={0.8} />
@@ -273,7 +274,9 @@ function useFloorDrag(controls: React.RefObject<OrbitControlsImpl | null>) {
 
 // ---------------------------------------------------------------- Rundgang (Ich-Perspektive)
 /** Gemeinsamer Eingabezustand für Joystick, Tastatur und Blick-Ziehen. */
-export const walkState = { active: false, mx: 0, my: 0, lookX: 0, lookY: 0, keys: new Set<string>() };
+export const walkState = { active: false, mx: 0, my: 0, lookX: 0, lookY: 0, keys: new Set<string>(), invalidate: (() => {}) as () => void };
+/** Raum/Deckenhöhe für die Anzeige – eigener kleiner Store, damit die 3D-Szene nicht neu gerendert wird. */
+const useWalkHud = create<{ room: string; ceil: number }>(() => ({ room: '', ceil: 232 }));
 
 const EYE = 165;
 const RADIUS = 18;
@@ -301,12 +304,18 @@ function canStand(p: Vec2, obs: ReturnType<typeof buildObstacles>) {
   return true;
 }
 
-function WalkControls({ start, onHud }: { start: { pos: Vec2; yaw: number }; onHud: (h: { room: string; ceil: number }) => void }) {
+function WalkControls({ start }: { start: { pos: Vec2; yaw: number } }) {
   const { camera, invalidate } = useThree();
   const apt = useStore((s) => s.project.apartment);
   const items = useStore(activeItems);
   const obs = useMemo(() => buildObstacles(apt, items), [apt, items]);
   const st = useRef({ pos: { ...start.pos }, yaw: start.yaw, pitch: -0.05, eye: EYE, hudT: 0 });
+  useEffect(() => {
+    walkState.invalidate = invalidate;
+    return () => {
+      walkState.invalidate = () => {};
+    };
+  }, [invalidate]);
   useEffect(() => {
     st.current.pos = { ...start.pos };
     st.current.yaw = start.yaw;
@@ -354,10 +363,15 @@ function WalkControls({ start, onHud }: { start: { pos: Vec2; yaw: number }; onH
     camera.position.set(s.pos.x * M, s.eye * M, s.pos.y * M);
     camera.rotation.set(s.pitch, s.yaw, 0, 'YXZ');
     s.hudT += step;
-    if (s.hudT > 0.15) {
+    if (s.hudT > 0.2) {
       s.hudT = 0;
-      onHud({ room: room?.name ?? '', ceil });
+      const h = useWalkHud.getState();
+      const name = room?.name ?? '';
+      const c = Math.round(ceil);
+      if (h.room !== name || h.ceil !== c) useWalkHud.setState({ room: name, ceil: c });
     }
+    // Nur weiterzeichnen, solange sich etwas bewegt (spart Akku, Bild bleibt flüssig)
+    if (len > 0.05 || k.size > 0 || Math.abs(targetEye - s.eye) > 0.3) invalidate();
   });
   return null;
 }
@@ -397,6 +411,7 @@ function Joystick() {
         }
         walkState.mx = x / R;
         walkState.my = y / R;
+        walkState.invalidate();
         setKnob({ x, y });
       }}
       onPointerUp={end}
@@ -408,16 +423,29 @@ function Joystick() {
 }
 
 // ---------------------------------------------------------------- Szene
-function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, onHud, sun }: { goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; onHud: (h: { room: string; ceil: number }) => void; sun: { azimuth: number; altitude: number } }) {
+function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, sun }: { goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; sun: { azimuth: number; altitude: number } }) {
   const apt = useStore((s) => s.project.apartment);
   const c = useMemo(() => apartmentCenter(apt), [apt]);
   const { onItemDown, onMove, onUp } = useFloorDrag(controls);
   const { gl } = useThree();
   const shadows = !isMobile() || walk;
+  const items = useStore(activeItems);
+  const invalidate = useThree((st) => st.invalidate);
   useEffect(() => {
     gl.localClippingEnabled = true;
     gl.toneMappingExposure = 1.05;
+    // Schatten sind statisch (Sonne/Möbel bewegen sich nicht beim Umschauen) → nur bei Änderungen neu berechnen
+    gl.shadowMap.autoUpdate = false;
   }, [gl]);
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+    const t = setTimeout(() => {
+      gl.shadowMap.needsUpdate = true;
+      invalidate();
+    }, 120);
+    return () => clearTimeout(t);
+  }, [gl, invalidate, sun.azimuth, sun.altitude, items, apt, walk, showCeiling, cut]);
   return (
     <>
       <SunLights az={sun.azimuth} alt={sun.altitude} center={c} shadowSize={isMobile() ? 1024 : 2048} />
@@ -429,7 +457,7 @@ function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStar
         <meshBasicMaterial />
       </mesh>
       {walk && walkStart ? (
-        <WalkControls start={walkStart} onHud={onHud} />
+        <WalkControls start={walkStart} />
       ) : (
         <>
           <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} minDistance={0.3} maxDistance={40} target={[c.x * M, 0.6, c.y * M]} />
@@ -449,7 +477,7 @@ export default function Scene3D() {
   const [goal, setGoal] = useState<CamGoal>(null);
   const [walk, setWalk] = useState(false);
   const [walkStart, setWalkStart] = useState<{ pos: Vec2; yaw: number } | null>(null);
-  const [hud, setHud] = useState<{ room: string; ceil: number }>({ room: '', ceil: 232 });
+  const hud = useWalkHud();
   const [when, setWhen] = useState(() => {
     const p = berlinParts(new Date());
     return fromBerlin(p.y, p.m, p.d, p.h, Math.round(p.mi / 15) * 15);
@@ -515,7 +543,11 @@ export default function Scene3D() {
 
   useEffect(() => {
     overview();
-    const down = (e: KeyboardEvent) => walkState.active && walkState.keys.add(e.key.toLowerCase());
+    const down = (e: KeyboardEvent) => {
+      if (!walkState.active) return;
+      walkState.keys.add(e.key.toLowerCase());
+      walkState.invalidate();
+    };
     const up = (e: KeyboardEvent) => walkState.keys.delete(e.key.toLowerCase());
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -549,6 +581,7 @@ export default function Scene3D() {
         if (!walk || !l || l.id !== e.pointerId) return;
         walkState.lookX += e.clientX - l.x;
         walkState.lookY += e.clientY - l.y;
+        walkState.invalidate();
         l.x = e.clientX;
         l.y = e.clientY;
       }}
@@ -557,13 +590,13 @@ export default function Scene3D() {
     >
       <Canvas
         shadows
-        dpr={isMobile() ? [1, 1.5] : [1, 2]}
-        frameloop={walk ? 'always' : 'demand'}
+        dpr={isMobile() ? (walk ? [1, 1.25] : [1, 1.5]) : [1, 2]}
+        frameloop="demand"
         camera={{ fov: walk ? 70 : 58, near: 0.05, far: 200, position: [c.x * M + 5.5, 9.5, c.y * M + 7.5] }}
         onPointerMissed={() => !walk && !sel?.locked && useStore.getState().select(null)}
         gl={{ antialias: !isMobile(), powerPreference: 'high-performance' }}
       >
-        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} onHud={setHud} sun={sun} />
+        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} sun={sun} />
       </Canvas>
       <div className="absolute left-2 right-2 top-2 z-10 flex gap-1.5 overflow-x-auto pb-1">
         {walk ? (
