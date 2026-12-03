@@ -4,6 +4,7 @@ import { OrbitControls, Sky } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { Sunbeams, useSunLight } from './Sunbeams';
+import { useGameMode } from '../game/rules';
 import * as THREE from 'three';
 import { create } from 'zustand';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -758,6 +759,11 @@ export default function Scene3D() {
             {r.name}
           </button>
         ))}
+        {!walk && (
+          <button type="button" className={cx(chip(false), '!border-red-500/60 !text-red-600 dark:!text-red-300')} onClick={() => useGameMode.getState().set(true)}>
+            {pastel ? '🧟 ' : ''}Zombie-Modus
+          </button>
+        )}
         <button type="button" className={chip(quality === 'ultra')} title="Grafikqualität (Ultra = Umgebungsverdeckung, feinste Schatten)" onClick={() => setQuality(quality === 'ultra' ? 'schön' : quality === 'schön' ? 'schnell' : 'ultra')}>
           {pastel ? '✨ ' : ''}Grafik: {QUALITY_LABEL[quality]}
         </button>
