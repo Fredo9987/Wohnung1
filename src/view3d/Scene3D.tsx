@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, Sky } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -435,17 +435,73 @@ function Joystick() {
 export type Quality = 'ultra' | 'schön' | 'schnell';
 export const QUALITY_LABEL: Record<Quality, string> = { ultra: 'Ultra', schön: 'Schön', schnell: 'Schnell' };
 
+/** Bewegt sich die Kamera gerade? Teure Effekte nur im Stand. */
+const useMotion = create<{ moving: boolean }>(() => ({ moving: false }));
+
+/**
+ * Flüssigkeit: erkennt Kamerabewegung (Laufen/Drehen), schaltet währenddessen die Umgebungsverdeckung ab,
+ * senkt bei Bedarf dauerhaft die Auflösung, wenn das Gerät nicht hinterherkommt, und kompiliert alle Shader vorab.
+ */
+function Smoothness({ quality, maxDpr }: { quality: Quality; maxDpr: number }) {
+  const { gl, scene, camera, invalidate, setDpr } = useThree();
+  const last = useRef(new THREE.Matrix4());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const perf = useRef({ n: 0, sum: 0, dpr: maxDpr, lastDrop: 0 });
+  useEffect(() => {
+    perf.current.dpr = maxDpr;
+  }, [maxDpr]);
+  // Shader vorab übersetzen (sonst Hänger beim ersten Umdrehen, wenn neue Objekte ins Bild kommen)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const r = gl as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown> };
+      if (r.compileAsync) r.compileAsync(scene, camera).then(() => invalidate()).catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [gl, scene, camera, invalidate, quality]);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  useFrame((_, dt) => {
+    if (last.current.equals(camera.matrixWorld)) return;
+    last.current.copy(camera.matrixWorld);
+    if (!useMotion.getState().moving) useMotion.setState({ moving: true });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      useMotion.setState({ moving: false });
+      invalidate();
+    }, 220);
+    // Bildrate messen (nur echte Folgebilder), bei < ~40 fps Auflösung stufenweise senken
+    const p = perf.current;
+    if (dt > 0.1) return;
+    p.n++;
+    p.sum += dt;
+    if (p.n >= 45) {
+      const avg = p.sum / p.n;
+      p.n = 0;
+      p.sum = 0;
+      const now = performance.now();
+      if (avg > 1 / 40 && p.dpr > 0.75 && now - p.lastDrop > 1500) {
+        p.dpr = Math.max(0.75, Math.round((p.dpr - 0.25) * 100) / 100);
+        p.lastDrop = now;
+        setDpr(p.dpr);
+      }
+    }
+  });
+  return null;
+}
+
 /** Videospiel-Look: Umgebungsverdeckung (Ecken/Kontaktschatten), Glühen heller Flächen, Filmkurve, Vignette. */
 function PostFX({ quality, walk }: { quality: Quality; walk: boolean }) {
+  const moving = useMotion((s) => s.moving);
   if (quality === 'schnell') return null;
   const ultra = quality === 'ultra';
   const mobile = isMobile();
   const fx = [
-    ultra ? <N8AO key="ao" aoRadius={0.7} distanceFalloff={0.8} intensity={mobile ? 1.8 : 2.4} quality={mobile || walk ? 'low' : 'high'} halfRes={mobile} color="#1a1410" /> : null,
+    ultra ? <N8AO key="ao" enabled={!moving} aoRadius={0.7} distanceFalloff={0.8} intensity={mobile ? 1.8 : 2.4} quality={mobile || walk ? 'medium' : 'high'} halfRes={mobile} color="#1a1410" /> : null,
     <Bloom key="bloom" mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.25} intensity={0.55} radius={0.7} />,
     <ToneMapping key="tm" mode={ToneMappingMode.ACES_FILMIC} />,
     <Vignette key="vig" offset={0.32} darkness={0.42} />,
-    ultra && !mobile ? <SMAA key="smaa" /> : null,
+    !mobile ? <SMAA key="smaa" /> : null,
   ].filter(Boolean) as React.ReactElement[];
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
@@ -454,7 +510,7 @@ function PostFX({ quality, walk }: { quality: Quality; walk: boolean }) {
   );
 }
 
-function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, sun, quality }: { quality: Quality; goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; sun: { azimuth: number; altitude: number } }) {
+const SceneContent = memo(function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, sun, quality, maxDpr }: { maxDpr: number; quality: Quality; goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; sun: { azimuth: number; altitude: number } }) {
   const apt = useStore((s) => s.project.apartment);
   const c = useMemo(() => apartmentCenter(apt), [apt]);
   const { onItemDown, onMove, onUp } = useFloorDrag(controls);
@@ -486,8 +542,9 @@ function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStar
     <>
       <SunLights az={sun.azimuth} alt={sun.altitude} center={c} shadowSize={quality === 'ultra' ? (isMobile() ? 2048 : 4096) : quality === 'schön' ? 2048 : 1024} />
       <Surroundings />
-      <Sunbeams az={sun.azimuth} alt={sun.altitude} version={items} beams={quality !== 'schnell' || !isMobile()} maxBounce={isMobile() ? 2 : 4} />
+      <Sunbeams az={sun.azimuth} alt={sun.altitude} version={items} beams={quality !== 'schnell' || !isMobile()} maxBounce={quality === 'schnell' ? 0 : isMobile() ? 1 : 2} />
       <PostFX quality={quality} walk={walk} />
+      <Smoothness quality={quality} maxDpr={maxDpr} />
       <Apartment3D cut={cut && !walk} showCeiling={showCeiling || walk} pastel={pastel} />
       <Items3D onItemDown={onItemDown} shadows={shadows} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x * M, -0.001, c.y * M]} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} visible={false}>
@@ -504,6 +561,23 @@ function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStar
       )}
     </>
   );
+});
+
+/** Eigene Komponente: Höhenanzeige ändert sich beim Laufen oft – darf nicht die ganze Szene neu rendern. */
+function WalkBubble({ pastel }: { pastel: boolean }) {
+  const hud = useWalkHud();
+  const duck = hud.ceil < EYE + 14;
+  return (
+    <div
+      className={cx(
+        'pointer-events-none absolute left-1/2 top-[104px] z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-semibold shadow',
+        duck ? 'hint-bubble shake bg-[#ffe3ea] text-[#b8204a]' : pastel ? 'bg-white/90 text-[#5b5470]' : 'bg-white/90 font-mono text-neutral-700',
+      )}
+      key={duck ? 'duck' : 'ok'}
+    >
+      {duck ? `🏠 Kopf einziehen! Hier nur ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m hoch` : hud.room === 'Balkon' ? 'Balkon · draußen 🌳' : `${hud.room || 'Wohnung'} · Decke ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m`}
+    </div>
+  );
 }
 
 export default function Scene3D() {
@@ -515,13 +589,15 @@ export default function Scene3D() {
   const [goal, setGoal] = useState<CamGoal>(null);
   const [walk, setWalk] = useState(false);
   const [walkStart, setWalkStart] = useState<{ pos: Vec2; yaw: number } | null>(null);
-  const hud = useWalkHud();
+  const hudRoom = useWalkHud((s) => s.room);
   const [when, setWhen] = useState(() => {
     const p = berlinParts(new Date());
     return fromBerlin(p.y, p.m, p.d, p.h, Math.round(p.mi / 15) * 15);
   });
   const [play, setPlay] = useState(false);
   const [sunOpen, setSunOpen] = useState(false);
+  // Auflösung begrenzen: Retina-Vollauflösung kostet 4× so viel – sichtbar kaum Unterschied mit Kantenglättung
+  const maxDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, isMobile() ? 1.25 : 1.5);
   const [quality, setQualityState] = useState<Quality>(() => {
     try {
       const q = localStorage.getItem('wohnplaner.quality3d') as Quality | null;
@@ -621,7 +697,6 @@ export default function Scene3D() {
       pastel ? 'h-9 rounded-full shadow-[0_4px_14px_rgba(80,60,140,0.12)]' : 'h-7 rounded-md border font-mono text-[11px]',
       on ? (pastel ? 'bg-accent text-white' : 'border-accent bg-accent/10 text-accent') : pastel ? 'bg-white text-[#5b5470] dark:bg-[#2a2738] dark:text-[#e9e4ff]' : 'border-black/10 bg-white/90 text-neutral-700 dark:border-white/10 dark:bg-neutral-800/90 dark:text-neutral-200',
     );
-  const duck = walk && hud.ceil < EYE + 14;
   return (
     <div
       className="absolute inset-0"
@@ -645,13 +720,13 @@ export default function Scene3D() {
     >
       <Canvas
         shadows
-        dpr={isMobile() ? (walk ? [1, 1.25] : [1, 1.5]) : [1, 2]}
+        dpr={[Math.min(1, maxDpr), maxDpr]}
         frameloop="demand"
         camera={{ fov: walk ? 70 : 58, near: 0.05, far: 200, position: [c.x * M + 5.5, 9.5, c.y * M + 7.5] }}
         onPointerMissed={() => !walk && !sel?.locked && useStore.getState().select(null)}
         gl={{ antialias: !isMobile(), powerPreference: 'high-performance' }}
       >
-        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} sun={sun} quality={quality} />
+        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} sun={sun} quality={quality} maxDpr={maxDpr} />
       </Canvas>
       <div className="absolute left-2 right-2 top-2 z-10 flex gap-1.5 overflow-x-auto pb-1">
         {walk ? (
@@ -678,7 +753,7 @@ export default function Scene3D() {
           </>
         )}
         {rooms.map((r) => (
-          <button key={r.id} type="button" className={chip(walk && hud.room === r.name)} onClick={() => startWalk(r.id)}>
+          <button key={r.id} type="button" className={chip(walk && hudRoom === r.name)} onClick={() => startWalk(r.id)}>
             {pastel ? '👁️ ' : ''}
             {r.name}
           </button>
@@ -690,15 +765,7 @@ export default function Scene3D() {
       <SunPanel when={when} setWhen={setWhen} play={play} setPlay={setPlay} open={sunOpen} setOpen={setSunOpen} pastel={pastel} sun={sun} />
       {walk && (
         <>
-          <div
-            className={cx(
-              'pointer-events-none absolute left-1/2 top-[104px] z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-semibold shadow',
-              duck ? 'hint-bubble shake bg-[#ffe3ea] text-[#b8204a]' : pastel ? 'bg-white/90 text-[#5b5470]' : 'bg-white/90 font-mono text-neutral-700',
-            )}
-            key={duck ? 'duck' : 'ok'}
-          >
-            {duck ? `🏠 Kopf einziehen! Hier nur ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m hoch` : hud.room === 'Balkon' ? 'Balkon · draußen 🌳' : `${hud.room || 'Wohnung'} · Decke ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m`}
-          </div>
+          <WalkBubble pastel={pastel} />
           {isMobile() && <Joystick />}
         </>
       )}
