@@ -55,7 +55,7 @@ const SHEET_TITLES: Partial<Record<Sheet, string>> = {
   library: 'Möbel hinzufügen',
   view: 'Ansicht',
   variants: 'Einrichtungsvarianten',
-  more: 'Projekt',
+  more: 'Mehr',
   list: 'Möbelliste & Kosten',
   geometry: 'Grundriss bearbeiten',
   issues: 'Prüfergebnisse',
@@ -329,13 +329,16 @@ export default function App() {
   }
 
   // ------------------------------------------------------------ iPhone / Mobil
+  const MORE_SHEETS: Sheet[] = ['more', 'list', 'geometry', 'help', 'view'];
+  const SCORE_SHEETS: Sheet[] = ['score', 'issues'];
+  const VARIANT_SHEETS: Sheet[] = ['variants', 'auto', 'compare'];
+  const toggle = (k: Sheet, group: Sheet[]) => setSheet(group.includes(sheet) ? 'none' : k);
   const navItems: { key: string; label: string; icon: React.ReactNode; onClick: () => void; active: boolean; badge?: number }[] = [
-    { key: 'lib', label: 'Möbel', icon: <span className="text-[22px] leading-none">🛋️</span>, onClick: () => setSheet(sheet === 'library' ? 'none' : 'library'), active: sheet === 'library' },
-    { key: 'view', label: 'Ansicht', icon: <span className="text-[22px] leading-none">👀</span>, onClick: () => setSheet(sheet === 'view' ? 'none' : 'view'), active: sheet === 'view' },
+    { key: 'lib', label: 'Möbel', icon: <span className="text-[22px] leading-none">🛋️</span>, onClick: () => toggle('library', ['library']), active: sheet === 'library' },
+    { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => toggle('variants', VARIANT_SHEETS), active: VARIANT_SHEETS.includes(sheet) },
     { key: '3d', label: mode3d ? '2D-Plan' : '3D', icon: <span className="text-[22px] leading-none">{mode3d ? '📐' : '🧊'}</span>, onClick: () => useStore.getState().setMode3d(!mode3d), active: mode3d },
-    { key: 'measure', label: 'Messen', icon: <span className="text-[22px] leading-none">📏</span>, onClick: () => { useStore.getState().setMode3d(false); setTool(tool === 'measure' ? 'select' : 'measure'); }, active: tool === 'measure' },
-    { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => setSheet(['variants', 'auto', 'compare'].includes(sheet) ? 'none' : 'variants'), active: ['variants', 'auto', 'compare'].includes(sheet) },
-    { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">✨</span>, onClick: () => setSheet(['more', 'list', 'geometry', 'help', 'score'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help', 'score'].includes(sheet) },
+    { key: 'score', label: 'Bewertung', icon: <span className="text-[22px] leading-none">⭐</span>, onClick: () => toggle('score', SCORE_SHEETS), active: SCORE_SHEETS.includes(sheet), badge: issuesBadge },
+    { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">☰</span>, onClick: () => toggle('more', MORE_SHEETS), active: MORE_SHEETS.includes(sheet) || tool === 'measure' },
   ];
   const sheetOpen = sheet !== 'none' && sheet !== 'custom' && !(sheet === 'props' && !selection);
   const errCount = validation.issues.filter((i) => i.severity === 'error').length;
@@ -355,17 +358,7 @@ export default function App() {
           <button type="button" aria-label="Wiederholen" className={roundBtn} onClick={redo} disabled={!future}>
             <IconRedo size={20} />
           </button>
-          <button
-            type="button"
-            aria-label="Prüfergebnisse"
-            onClick={() => setSheet('issues')}
-            className={cx(
-              'spring flex h-10 items-center gap-1 rounded-full px-3 text-[13px] font-bold shadow-[0_4px_14px_rgba(80,60,140,0.12)]',
-              errCount ? 'bg-[#ffe3ea] text-[#b8204a]' : issuesBadge ? 'bg-[#fff1d1] text-[#9a5b00]' : 'bg-[#dcf7ea] text-[#1c7a55]',
-            )}
-          >
-            {errCount || issuesBadge ? `⚠️ ${issuesBadge}` : '✓ ok'}
-          </button>
+          <ScoreChip onClick={() => setSheet('score')} errors={errCount} warnings={issuesBadge ? issuesBadge - errCount : 0} />
         </header>
       )}
       <main className="relative min-h-0 flex-1 overflow-hidden">
@@ -381,12 +374,7 @@ export default function App() {
             <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} pendingMeasure={!!pendingMeasure} />
           </>
         )}
-        {!focusMode && (
-          <div className={cx('absolute right-3 z-20', mode3d ? 'bottom-12' : 'top-3')}>
-            <ScoreChip onClick={() => setSheet('score')} />
-          </div>
-        )}
-        <InstallHint />
+<InstallHint />
         <CoachTips />
       </main>
       {!focusMode && (
@@ -402,7 +390,10 @@ export default function App() {
                   n.active ? 'scale-[1.04] bg-pastel-lilac text-[#5b47d6] dark:bg-[#3b3360] dark:text-[#cfc6ff]' : 'text-[#8a83a0]',
                 )}
               >
-                {n.icon}
+                <span className="relative">
+                  {n.icon}
+                  {!!n.badge && <span className="absolute -right-2.5 -top-1 min-w-[16px] rounded-full bg-[#ff6b8a] px-1 text-[10px] leading-4 text-white">{n.badge}</span>}
+                </span>
                 {n.label}
               </button>
             ))}
@@ -464,7 +455,7 @@ function CanvasOverlay({ fit, toggleFullscreen, focusMode, desktop, pendingMeasu
           </button>
         </div>
       )}
-      {estimated && !focusMode && tool !== 'measure' && (
+      {estimated && desktop && !focusMode && tool !== 'measure' && (
         <button type="button" onClick={() => useStore.getState().setSheet('help')} className={cx('spring absolute z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold shadow', desktop ? 'left-8 top-8 bg-amber-300/90 font-mono text-amber-950' : 'left-3 top-3 bg-[#fff1d1] text-[#9a5b00]')}>
           <IconHelp size={14} /> Maße teils geschätzt
         </button>

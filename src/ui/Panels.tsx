@@ -295,15 +295,32 @@ export function ProjectPanel() {
   };
   return (
     <div>
-      <Section title="Übersicht">
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="primary" className="col-span-2" onClick={() => setSheet('score')}>
-            ⭐ Wohlfühl-Check (Bewertung)
-          </Button>
-          <Button onClick={() => setSheet('list')}>Möbelliste & Kosten</Button>
-          <Button onClick={() => setSheet('issues')}>Prüfergebnisse</Button>
-          <Button onClick={() => setSheet('geometry')}>Grundriss bearbeiten</Button>
-          <Button onClick={() => setSheet('help')}>Hilfe & Annahmen</Button>
+      <Section title="Werkzeuge">
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              ['👀', 'Ansicht', () => setSheet('view')],
+              [
+                '📏',
+                'Messen',
+                () => {
+                  const st = useStore.getState();
+                  st.setMode3d(false);
+                  st.setTool('measure');
+                  setSheet('none');
+                },
+              ],
+              ['🧾', 'Liste & Kosten', () => setSheet('list')],
+              ['📐', 'Grundriss', () => setSheet('geometry')],
+              ['✅', 'Prüfung', () => setSheet('issues')],
+              ['💡', 'Hilfe', () => setSheet('help')],
+            ] as [string, string, () => void][]
+          ).map(([e, l, fn]) => (
+            <button key={l} type="button" onClick={fn} className="spring flex h-[74px] flex-col items-center justify-center gap-1 rounded-2xl bg-black/[0.04] text-[12.5px] font-semibold dark:bg-white/10">
+              <span className="text-[22px] leading-none">{e}</span>
+              {l}
+            </button>
+          ))}
         </div>
       </Section>
       <Section title="Export">

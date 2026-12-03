@@ -24,12 +24,20 @@ export function scoreColor(n: number) {
   return n >= 85 ? '#1c9a6b' : n >= 72 ? '#4c9a2a' : n >= 58 ? '#d08a00' : '#d23a5a';
 }
 
-export function ScoreChip({ onClick }: { onClick: () => void }) {
+export function ScoreChip({ onClick, errors = 0, warnings = 0 }: { onClick: () => void; errors?: number; warnings?: number }) {
   const w = useWellbeing();
   if (!w) return null;
+  const issues = errors + warnings;
   return (
-    <button type="button" onClick={onClick} className="spring flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-[14px] font-bold shadow-[0_6px_18px_rgba(80,60,140,0.16)] dark:bg-[#2a2738]" style={{ color: scoreColor(w.total) }} aria-label="Wohlfühl-Check">
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx('spring flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold shadow-[0_4px_14px_rgba(80,60,140,0.12)]', errors ? 'bg-[#ffe3ea] dark:bg-[#4a2533]' : 'bg-white dark:bg-[#2a2738]')}
+      style={{ color: errors ? '#b8204a' : scoreColor(w.total) }}
+      aria-label={`Wohlfühl-Check ${w.total} Punkte${issues ? `, ${issues} Probleme` : ''}`}
+    >
       ⭐ {w.total}
+      {issues > 0 && <span className={cx('rounded-full px-1.5 text-[12px]', errors ? 'bg-[#b8204a] text-white' : 'bg-[#fff1d1] text-[#9a5b00]')}>⚠ {issues}</span>}
     </button>
   );
 }
@@ -39,13 +47,25 @@ export default function WellbeingPanel({ onPick }: { onPick?: () => void }) {
   const skin = useStore((s) => s.skin);
   const items = useStore(activeItems);
   const select = useStore((s) => s.select);
+  const v = useValidation();
   if (!w) return null;
+  const errors = v.issues.filter((i) => i.severity === 'error').length;
+  const warns = v.issues.filter((i) => i.severity === 'warning').length;
   const app = skin === 'app';
   const pct = w.total / 100;
   const r = 34;
   const C = 2 * Math.PI * r;
   return (
     <div>
+      <button
+        type="button"
+        onClick={() => useStore.getState().setSheet('issues')}
+        className={cx('mb-3 flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-[13.5px] font-semibold', errors ? 'bg-[#ffe3ea] text-[#b8204a]' : warns ? 'bg-[#fff1d1] text-[#9a5b00]' : 'bg-[#dcf7ea] text-[#1c7a55]')}
+      >
+        <span>{errors ? '⛔' : warns ? '⚠️' : '✅'}</span>
+        <span className="flex-1">{errors || warns ? `${errors} Fehler · ${warns} Warnung${warns === 1 ? '' : 'en'}` : 'Prüfung: keine Probleme'}</span>
+        <span className="opacity-70">Details ›</span>
+      </button>
       <div className={cx('mb-4 flex items-center gap-4 p-4', app ? 'rounded-[24px] bg-gradient-to-br from-pastel-lilac to-pastel-peach dark:from-[#2f2a48] dark:to-[#3a2c34]' : 'rounded-lg border border-black/10 dark:border-white/10')}>
         <svg width="84" height="84" viewBox="0 0 84 84" className="shrink-0">
           <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth="8" />

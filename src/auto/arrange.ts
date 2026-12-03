@@ -102,8 +102,8 @@ function overlaps(a: Vec2[][], b: Vec2[][]) {
 
 function insideRoom(room: Room, items: FurnitureItem[]) {
   for (const it of items) {
-    if (isFloorCovering(it)) continue;
-    for (const part of footprintParts(it)) for (const c of part) if (!pointInPolygon(c, room.polygon, 1.5)) return false;
+    const tol = isFloorCovering(it) ? 3 : 1.5;
+    for (const part of footprintParts(it)) for (const c of part) if (!pointInPolygon(c, room.polygon, tol)) return false;
   }
   return true;
 }
@@ -118,25 +118,38 @@ function headroomOk(apt: Apartment, room: Room, items: FurnitureItem[]) {
 }
 
 /** Gruppen bilden: TV/Deko auf Möbeln und Stühle am Tisch wandern mit. */
-function buildGroups(items: FurnitureItem[], moveIds: Set<string>): FurnitureItem[][] {
-  const moving = items.filter((i) => moveIds.has(i.id) && !i.locked && !isFloorCovering(i));
+const edgeDist = (it: FurnitureItem, b: FurnitureItem) => {
+  const loc = rotate(sub(v(it.x, it.y), v(b.x, b.y)), -b.rotation);
+  return Math.hypot(Math.max(0, Math.abs(loc.x) - b.width / 2), Math.max(0, Math.abs(loc.y) - b.depth / 2));
+};
+const RUG_PREF = ['diningTable', 'roundTable', 'sofa', 'cornerSofa', 'bed', 'armchair', 'desk'];
+
+function buildGroups(items: FurnitureItem[], moveIds: Set<string>, rugs: FurnitureItem[]): FurnitureItem[][] {
+  const solid = items.filter((i) => moveIds.has(i.id) && !i.locked && !isFloorCovering(i));
   const parent = new Map<string, string>();
-  for (const it of moving) {
+  // Teppich wandert mit dem Möbel, das auf ihm steht (Couchtisch vor Sofa vor Bett …)
+  for (const rug of rugs) {
+    const on = solid.filter((b) => footprintParts(rug).some((p) => pointInPolygon(v(b.x, b.y), p, 0)));
+    on.sort((a, b) => (RUG_PREF.indexOf(a.symbol) + 99) % 99 - ((RUG_PREF.indexOf(b.symbol) + 99) % 99));
+    if (on[0]) parent.set(rug.id, on[0].id);
+  }
+  const moving = [...solid, ...rugs.filter((r) => parent.has(r.id))];
+  for (const it of solid) {
     let best: FurnitureItem | null = null;
     if (it.z > 20) {
       // steht auf etwas
-      for (const b of moving) {
+      for (const b of solid) {
         if (b === it || b.z > 5 || it.z < b.height - 8) continue;
         if (footprintParts(b).some((p) => pointInPolygon(v(it.x, it.y), p, 2))) best = b;
       }
-    } else if (it.symbol === 'chair' || it.symbol === 'officeChair') {
-      let bd = 70;
-      for (const b of moving) {
-        if (!TABLES.has(b.symbol)) continue;
-        const loc = rotate(sub(v(it.x, it.y), v(b.x, b.y)), -b.rotation);
-        const dx = Math.max(0, Math.abs(loc.x) - b.width / 2);
-        const dy = Math.max(0, Math.abs(loc.y) - b.depth / 2);
-        const d = Math.hypot(dx, dy);
+    } else if (it.symbol === 'chair' || it.symbol === 'officeChair' || it.symbol === 'nightstand') {
+      // Stühle bleiben am Tisch, Nachttische am Bett
+      let bd = it.symbol === 'nightstand' ? 40 : 70;
+      for (const b of solid) {
+        if (it.symbol === 'nightstand' ? b.symbol !== 'bed' : !TABLES.has(b.symbol)) continue;
+        // neu hinzugefügte Möbel liegen oft übereinander → nur echte Nachbarn koppeln
+        if (Math.hypot(it.x - b.x, it.y - b.y) < 15 || (it.symbol === 'nightstand' && overlaps(footprintParts(it), footprintParts(b)))) continue;
+        const d = edgeDist(it, b);
         if (d < bd) {
           bd = d;
           best = b;
@@ -206,7 +219,8 @@ export function arrange(input: ArrangeInput, onProgress?: (p: number) => void): 
 
   // Möbel dieses Raums (für die schnelle Bewertung reicht der Raum)
   const inRoom = (it: FurnitureItem) => (it.roomId ?? roomAt(apt.rooms, v(it.x, it.y))?.id) === room.id;
-  const groupsRaw = buildGroups(input.items, moveSet);
+  const rugs = input.items.filter((i) => isFloorCovering(i) && !i.locked && inRoom(i));
+  const groupsRaw = buildGroups(input.items, moveSet, rugs);
   const groupIds = new Set(groupsRaw.flat().map((i) => i.id));
   const fixed = input.items.filter((i) => !groupIds.has(i.id));
   const fixedRoom = fixed.filter(inRoom);
@@ -334,7 +348,8 @@ export function arrange(input: ArrangeInput, onProgress?: (p: number) => void): 
 
   // 3) Finalisten mit vollständiger Prüfung (inkl. Begehbarkeit der ganzen Wohnung) bewerten
   const key = (s: { poses: (Pose | null)[] }) => s.poses.map((p) => (p ? `${Math.round(p.x / 30)},${Math.round(p.y / 30)},${p.rot}` : '-')).join('|');
-  const seen = new Set<string>();
+  // die jetzige Einrichtung ist kein „Vorschlag“
+  const seen = new Set<string>([key({ poses: groups.map((g) => g.orig) })]);
   const out: Proposal[] = [];
   for (const s of solutions.sort((a, b) => a.cost - b.cost)) {
     const k = key(s);
@@ -362,7 +377,9 @@ export function arrange(input: ArrangeInput, onProgress?: (p: number) => void): 
     });
   }
   out.sort((a, b) => a.errors - b.errors || b.total - a.total || a.warnings - b.warnings);
-  return out.slice(0, input.count ?? 3);
+  // fehlerhafte Vorschläge nur, wenn es keine fehlerfreien gibt
+  const clean = out.filter((p) => p.errors === 0);
+  return (clean.length ? clean : out).slice(0, input.count ?? 3);
 }
 
 /** Möbel, die im Raum stehen und umgestellt werden können. */

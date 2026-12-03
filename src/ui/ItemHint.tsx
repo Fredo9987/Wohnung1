@@ -97,7 +97,8 @@ export default function ItemHint({ fixed = false }: { fixed?: boolean }) {
     tone = 'ok';
     text = minCeil < 200 ? `Passt – auch unter der Schräge (${Math.round(minCeil)} cm)` : 'Passt!';
     emoji = '✨';
-  } else if (minCeil < 200 && Number.isFinite(minCeil)) {
+  } else if (dragging && minCeil < 200 && Number.isFinite(minCeil)) {
+    // nur beim Verschieben – sonst steht die Deckenhöhe schon im Bedienfeld
     tone = 'info';
     text = `Dachschräge: hier nur ${Math.round(minCeil)} cm hoch`;
     emoji = '🏠';

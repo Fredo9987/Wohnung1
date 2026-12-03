@@ -39,9 +39,13 @@ export default function AutoArrangePanel({ onDone }: { onDone?: () => void }) {
   const cancelRef = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelRef.current?.(), []);
 
+  // in der Vorschau farbig: was sich bewegt hat (inkl. mitgewanderter Teppiche)
+  const moved = useMemo(() => {
+    const before = new Map(items.map((i) => [i.id, i]));
+    return proposals.map((p) => new Set(p.items.filter((i) => { const b = before.get(i.id); return !b || b.x !== i.x || b.y !== i.y || b.rotation !== i.rotation; }).map((i) => i.id)));
+  }, [proposals, items]);
   const current = useMemo(() => wellbeing(apt, items, validate(apt, items, settings)).total, [apt, items, settings]);
   const moveIds = movable.filter((i) => !off.has(i.id)).map((i) => i.id);
-  const highlight = useMemo(() => new Set(moveIds), [moveIds.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = () => {
     setState('running');
@@ -204,13 +208,14 @@ export default function AutoArrangePanel({ onDone }: { onDone?: () => void }) {
               Neu
             </button>
           </div>
+          {proposals.length > 0 && proposals.every((p) => p.total <= current) && <p className="mb-2 rounded-xl bg-[#dcf7ea] px-3 py-2 text-[13px] font-semibold text-[#1c7a55]">👍 Deine jetzige Einrichtung ist schon sehr gut – hier sind Alternativen.</p>}
           {proposals.length === 0 && <p className="text-sm">Keine passende Anordnung gefunden – versuch es mit weniger Möbeln.</p>}
           <div className="space-y-3">
             {proposals.map((p, i) => {
               const delta = p.total - current;
               return (
                 <div key={i} className="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-neutral-800">
-                  {room && <PlanThumb apt={apt} items={p.items} room={room} highlight={highlight} className="block max-h-[260px] w-full bg-white object-contain" />}
+                  {room && <PlanThumb apt={apt} items={p.items} room={room} highlight={moved[i]} className="block max-h-[260px] w-full bg-white object-contain" />}
                   <div className="p-3">
                     <div className="flex items-baseline gap-2">
                       <span className="text-[15px] font-bold">Vorschlag {i + 1}</span>
