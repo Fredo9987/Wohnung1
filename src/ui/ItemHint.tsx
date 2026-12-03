@@ -54,7 +54,7 @@ export function shortHint(i: Issue, it: FurnitureItem, others: FurnitureItem[], 
     case 'walkway':
       return `Laufweg zu eng (${num(i.message) ?? '?'} cm)`;
     case 'radiator':
-      return /nachtspeicher/i.test(other ?? '') ? 'Nachtspeicher: 30 cm Abstand halten, nichts draufstellen' : 'Heizkörper nicht zustellen (15 cm frei)';
+      return /nachtspeicher/i.test(i.message) ? 'Nachtspeicher: 30 cm Abstand halten, nichts draufstellen' : 'Heizkörper nicht zustellen (15 cm frei)';
     case 'clearance':
       return `Zu wenig Platz davor (${num(i.message) ?? '?'} cm)`;
   }
