@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -11,32 +11,24 @@ import { labelPoint } from '../render/planData';
 import { openingGeometry, pointInPolygon, distPointSegment, wallSegmentPolygon, wallSolidIntervals } from '../geometry/geom';
 import { ceilingAt, isFloorCovering, roomAt } from '../checks/validate';
 import { footprintParts } from '../checks/footprint';
-import { M, apartmentCenter, buildWalls, ceilingGeometry, doorLeaf, floorGeometry, roofWindowGeometry, slopeGeometries } from './build';
-import { FurnitureMesh, mat } from './Furniture3D';
+import Surroundings from './Surroundings';
+import { LOCATION, berlinDate, berlinParts, berlinTime, compassName, fromBerlin, sunDirection, sunPosition, sunTimes, sunnyOpenings } from './sun';
+import { hexTiles, oakFloor, tiles, woodCeiling, woodSlats } from './textures';
+import { M, apartmentCenter, baseboards, buildWalls, ceilingGeometry, doorLeaf, floorGeometry, roofWindowGeometry, slopeGeometries } from './build';
+import { FurnitureMesh } from './Furniture3D';
 import type { Apartment, FurnitureItem, Vec2 } from '../model/types';
 import { cx } from '../ui/components';
 
 type CamGoal = { pos: THREE.Vector3; target: THREE.Vector3; key: number } | null;
 
-const FLOOR: Record<string, string> = {
-  living: '#d2b48c',
-  bedroom: '#d2b48c',
-  office: '#d2b48c',
-  hall: '#d2b48c',
-  kitchen: '#e6e3dd',
-  bath: '#e3e8ec',
-  wc: '#e3e8ec',
-  balcony: '#c9bba0',
-  stairwell: '#bdb8af',
-};
 
 const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
-function merge(geos: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
+function merge(geos: THREE.BufferGeometry[], keepUv = false): THREE.BufferGeometry | null {
   if (!geos.length) return null;
   const norm = geos.map((g) => {
     const n = g.index ? g.toNonIndexed() : g.clone();
-    for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
+    for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal' && !(keepUv && k === 'uv')) n.deleteAttribute(k);
     if (!n.getAttribute('normal')) n.computeVertexNormals();
     return n;
   });
@@ -44,6 +36,14 @@ function merge(geos: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
 }
 
 // ---------------------------------------------------------------- Wohnung (statisch, zusammengefasst)
+function floorMaterial(type: string, pastel: boolean) {
+  if (['living', 'bedroom', 'office', 'hall'].includes(type)) return new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.55, color: pastel ? '#fff4ea' : '#ffffff' });
+  if (type === 'bath' || type === 'wc') return new THREE.MeshStandardMaterial({ map: tiles('bath', '#eceeef', '#c9cdd1', 0.3, 0.3), roughness: 0.35 });
+  if (type === 'kitchen') return new THREE.MeshStandardMaterial({ map: tiles('kitchen', '#e9e2d6', '#bdb3a4', 0.3, 0.3), roughness: 0.4 });
+  if (type === 'balcony') return new THREE.MeshStandardMaterial({ map: hexTiles(), roughness: 0.8 });
+  return new THREE.MeshStandardMaterial({ color: '#bdb8af', roughness: 0.9 });
+}
+
 function Apartment3D({ cut, showCeiling, pastel }: { cut: boolean; showCeiling: boolean; pastel: boolean }) {
   const apt = useStore((s) => s.project.apartment);
   const clip = useMemo(() => (cut ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.25)] : []), [cut]);
@@ -51,6 +51,9 @@ function Apartment3D({ cut, showCeiling, pastel }: { cut: boolean; showCeiling: 
     const parts = buildWalls(apt);
     return {
       walls: merge(parts.solid),
+      railing: merge(parts.railing, true),
+      frames: merge(parts.frames),
+      skirting: merge(baseboards(apt)),
       glass: merge(parts.glass.map((g) => g.geo)),
       slopes: merge(apt.slopes.flatMap((s) => slopeGeometries(apt, s))),
       roofWins: merge(apt.openings.filter((o) => o.kind === 'roofWindow').map((o) => roofWindowGeometry(apt, o)).filter(Boolean) as THREE.BufferGeometry[]),
@@ -59,29 +62,111 @@ function Apartment3D({ cut, showCeiling, pastel }: { cut: boolean; showCeiling: 
       doors: parts.doors,
     };
   }, [apt]);
-  const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ color: pastel ? '#f6f1ff' : '#f2f0eb', roughness: 0.95, clippingPlanes: clip, side: THREE.DoubleSide }), [clip, pastel]);
-  const slopeMat = useMemo(() => new THREE.MeshStandardMaterial({ color: pastel ? '#ffe9e2' : '#f6f4f0', roughness: 0.95, side: THREE.DoubleSide, clippingPlanes: clip }), [clip, pastel]);
-  const ceilMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#fbfaf8', roughness: 1, side: THREE.DoubleSide }), []);
-  const glassMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#bfe0ff', transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false, clippingPlanes: clip }), [clip]);
-  const leafMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, clippingPlanes: clip }), [clip]);
-  const wood = pastel ? '#e8cfae' : '#d2b48c';
+  const balcony = apt.rooms.find((r) => r.type === 'balcony');
+  const soffit = useMemo(() => {
+    if (!balcony) return null;
+    const xs = balcony.polygon.map((p) => p.x);
+    const ys = balcony.polygon.map((p) => p.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys);
+    return { pos: [((x0 + x1) / 2) * M, 2.34, (y1 - 50) * M] as [number, number, number], size: [(x1 - x0) * M, 0.04, 1.0] as [number, number, number] };
+  }, [balcony]);
+  const m = useMemo(() => {
+    const t = woodCeiling().clone();
+    t.repeat.set(2.5, 1);
+    t.needsUpdate = true;
+    return {
+      wall: new THREE.MeshStandardMaterial({ color: pastel ? '#f8f3ff' : '#f5f2ec', roughness: 0.95, clippingPlanes: clip, side: THREE.DoubleSide }),
+      slope: new THREE.MeshStandardMaterial({ color: pastel ? '#fff0ea' : '#f0ede8', roughness: 0.95, side: THREE.DoubleSide, clippingPlanes: clip }),
+      ceil: new THREE.MeshStandardMaterial({ color: '#fbfaf8', roughness: 1, side: THREE.DoubleSide }),
+      glass: new THREE.MeshPhysicalMaterial({ color: '#d8ecff', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false, clippingPlanes: clip }),
+      leaf: new THREE.MeshStandardMaterial({ color: '#fbfbfa', roughness: 0.6, clippingPlanes: clip }),
+      frame: new THREE.MeshStandardMaterial({ color: '#fafafa', roughness: 0.5, clippingPlanes: clip }),
+      skirting: new THREE.MeshStandardMaterial({ color: '#cfae86', roughness: 0.6 }),
+      railing: new THREE.MeshStandardMaterial({ map: woodSlats(), roughness: 0.8, side: THREE.DoubleSide }),
+      soffit: new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }),
+    };
+  }, [clip, pastel]);
+  const floorMats = useMemo(() => Object.fromEntries(apt.rooms.map((r) => [r.id, floorMaterial(r.type, pastel)])), [apt.rooms, pastel]);
   return (
     <group>
-      {geo.floors.map(({ r, g }) => g && <mesh key={r.id} geometry={g} receiveShadow material={mat(FLOOR[r.type] === '#d2b48c' ? wood : FLOOR[r.type] ?? '#ccc')} />)}
-      {geo.walls && <mesh geometry={geo.walls} material={wallMat} castShadow receiveShadow />}
-      {geo.glass && <mesh geometry={geo.glass} material={glassMat} />}
+      {geo.floors.map(({ r, g }) => g && <mesh key={r.id} geometry={g} receiveShadow material={floorMats[r.id]} />)}
+      {geo.walls && <mesh geometry={geo.walls} material={m.wall} castShadow receiveShadow />}
+      {geo.railing && <mesh geometry={geo.railing} material={m.railing} castShadow receiveShadow />}
+      {geo.frames && <mesh geometry={geo.frames} material={m.frame} castShadow />}
+      {geo.skirting && <mesh geometry={geo.skirting} material={m.skirting} />}
+      {geo.glass && <mesh geometry={geo.glass} material={m.glass} />}
       {geo.doors.map(({ opening, wall }) => {
         const leaf = doorLeaf(opening, wall);
         return (
-          <mesh key={opening.id} position={leaf.pos} rotation={[0, leaf.rotY, 0]} material={opening.kind === 'balconyDoor' ? glassMat : leafMat}>
+          <mesh key={opening.id} position={leaf.pos} rotation={[0, leaf.rotY, 0]} material={opening.kind === 'balconyDoor' ? m.glass : m.leaf} castShadow>
             <boxGeometry args={leaf.size} />
           </mesh>
         );
       })}
-      {geo.slopes && <mesh geometry={geo.slopes} material={slopeMat} receiveShadow />}
-      {geo.roofWins && <mesh geometry={geo.roofWins} material={glassMat} />}
-      {showCeiling && geo.ceiling && <mesh geometry={geo.ceiling} material={ceilMat} />}
+      {geo.slopes && <mesh geometry={geo.slopes} material={m.slope} castShadow receiveShadow />}
+      {geo.roofWins && <mesh geometry={geo.roofWins} material={m.glass} />}
+      {showCeiling && geo.ceiling && <mesh geometry={geo.ceiling} material={m.ceil} castShadow receiveShadow />}
+      {soffit && (
+        <mesh position={soffit.pos} material={m.soffit} castShadow receiveShadow>
+          <boxGeometry args={soffit.size} />
+        </mesh>
+      )}
     </group>
+  );
+}
+
+/** Sonne (Richtung aus Datum/Uhrzeit), Himmel, Nachtlicht. */
+function SunLights({ az, alt, center, shadowSize }: { az: number; alt: number; center: { x: number; y: number }; shadowSize: number }) {
+  const apt = useStore((s) => s.project.apartment);
+  const items = useStore(activeItems);
+  const light = useRef<THREE.DirectionalLight>(null);
+  const { scene, invalidate } = useThree();
+  const dir = sunDirection(az, alt, apt.northDeg ?? 0);
+  const day = Math.max(0, Math.min(1, (alt + 2) / 12));
+  const low = Math.max(0, Math.min(1, alt / 25));
+  const sunColor = new THREE.Color('#ffb36b').lerp(new THREE.Color('#fff6e8'), low);
+  const target = useMemo(() => new THREE.Vector3(center.x * M, 0, center.y * M), [center.x, center.y]);
+  useEffect(() => {
+    const l = light.current;
+    if (!l) return;
+    l.target.position.copy(target);
+    scene.add(l.target);
+    invalidate();
+    return () => {
+      scene.remove(l.target);
+    };
+  }, [scene, target, invalidate]);
+  const lamps = items.filter((i) => i.symbol === 'floorLamp').slice(0, 4);
+  const roomLights = apt.rooms.filter((r) => r.type !== 'balcony' && r.type !== 'stairwell');
+  return (
+    <>
+      <Sky distance={4500} sunPosition={[dir.x, dir.y, dir.z]} turbidity={6} rayleigh={alt > 0 ? 1.2 : 0.4} mieCoefficient={0.006} mieDirectionalG={0.8} />
+      <fog attach="fog" args={[alt > 0 ? '#dfe8f0' : '#1b2233', 45, 170]} />
+      <hemisphereLight args={[alt > 0 ? '#dbe8ff' : '#26304a', alt > 0 ? '#cdbb9c' : '#1a1a22', 0.35 + 0.6 * day]} />
+      <ambientLight intensity={0.12 + 0.12 * day} />
+      <directionalLight
+        ref={light}
+        position={[target.x + dir.x * 30, target.y + dir.y * 30, target.z + dir.z * 30]}
+        intensity={alt > 0 ? 0.6 + 2.6 * day : 0}
+        color={sunColor}
+        castShadow={alt > 0}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+        shadow-mapSize={[shadowSize, shadowSize]}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={14}
+        shadow-camera-bottom={-14}
+        shadow-camera-near={1}
+        shadow-camera-far={80}
+      />
+      {alt < 4 &&
+        roomLights.map((r) => {
+          const p = labelPoint(r.polygon);
+          return <pointLight key={r.id} position={[p.x * M, 2.05, p.y * M]} intensity={(1 - day) * 1.6} distance={5} decay={1.6} color="#ffd9a8" />;
+        })}
+      {alt < 4 && lamps.map((l) => <pointLight key={l.id} position={[l.x * M, (l.height - 15) * M, l.y * M]} intensity={(1 - day) * 2.2} distance={4} decay={1.5} color="#ffc98a" />)}
+    </>
   );
 }
 
@@ -323,20 +408,20 @@ function Joystick() {
 }
 
 // ---------------------------------------------------------------- Szene
-function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, onHud }: { goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; onHud: (h: { room: string; ceil: number }) => void }) {
+function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, onHud, sun }: { goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; onHud: (h: { room: string; ceil: number }) => void; sun: { azimuth: number; altitude: number } }) {
   const apt = useStore((s) => s.project.apartment);
   const c = useMemo(() => apartmentCenter(apt), [apt]);
   const { onItemDown, onMove, onUp } = useFloorDrag(controls);
   const { gl } = useThree();
-  const shadows = !isMobile();
+  const shadows = !isMobile() || walk;
   useEffect(() => {
     gl.localClippingEnabled = true;
+    gl.toneMappingExposure = 1.05;
   }, [gl]);
   return (
     <>
-      <hemisphereLight args={[pastel ? '#fff6ff' : '#ffffff', pastel ? '#e9dcc8' : '#d8cfc2', 1.15]} />
-      <directionalLight position={[c.x * M - 3, 8, c.y * M - 6]} intensity={1.6} castShadow={shadows} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={10} shadow-camera-bottom={-10} />
-      <ambientLight intensity={0.25} />
+      <SunLights az={sun.azimuth} alt={sun.altitude} center={c} shadowSize={isMobile() ? 1024 : 2048} />
+      <Surroundings />
       <Apartment3D cut={cut && !walk} showCeiling={showCeiling || walk} pastel={pastel} />
       <Items3D onItemDown={onItemDown} shadows={shadows} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x * M, -0.001, c.y * M]} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} visible={false}>
@@ -365,6 +450,22 @@ export default function Scene3D() {
   const [walk, setWalk] = useState(false);
   const [walkStart, setWalkStart] = useState<{ pos: Vec2; yaw: number } | null>(null);
   const [hud, setHud] = useState<{ room: string; ceil: number }>({ room: '', ceil: 232 });
+  const [when, setWhen] = useState(() => {
+    const p = berlinParts(new Date());
+    return fromBerlin(p.y, p.m, p.d, p.h, Math.round(p.mi / 15) * 15);
+  });
+  const [play, setPlay] = useState(false);
+  const [sunOpen, setSunOpen] = useState(false);
+  const sun = useMemo(() => sunPosition(when), [when]);
+  useEffect(() => {
+    if (!play) return;
+    const t = setInterval(() => setWhen((w) => {
+      const n = new Date(w.getTime() + 15 * 60000);
+      const p = berlinParts(n);
+      return p.h >= 22 ? fromBerlin(p.y, p.m, p.d, 5, 0) : n;
+    }), 140);
+    return () => clearInterval(t);
+  }, [play]);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const c = useMemo(() => apartmentCenter(apt), [apt]);
   const lookDrag = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -455,14 +556,14 @@ export default function Scene3D() {
       onPointerCancel={() => (lookDrag.current = null)}
     >
       <Canvas
-        shadows={!isMobile()}
+        shadows
         dpr={isMobile() ? [1, 1.5] : [1, 2]}
         frameloop={walk ? 'always' : 'demand'}
         camera={{ fov: walk ? 70 : 58, near: 0.05, far: 200, position: [c.x * M + 5.5, 9.5, c.y * M + 7.5] }}
         onPointerMissed={() => !walk && !sel?.locked && useStore.getState().select(null)}
         gl={{ antialias: !isMobile(), powerPreference: 'high-performance' }}
       >
-        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} onHud={setHud} />
+        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} onHud={setHud} sun={sun} />
       </Canvas>
       <div className="absolute left-2 right-2 top-2 z-10 flex gap-1.5 overflow-x-auto pb-1">
         {walk ? (
@@ -495,16 +596,17 @@ export default function Scene3D() {
           </button>
         ))}
       </div>
+      <SunPanel when={when} setWhen={setWhen} play={play} setPlay={setPlay} open={sunOpen} setOpen={setSunOpen} pastel={pastel} sun={sun} />
       {walk && (
         <>
           <div
             className={cx(
-              'pointer-events-none absolute left-1/2 top-14 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-semibold shadow',
+              'pointer-events-none absolute left-1/2 top-[104px] z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-semibold shadow',
               duck ? 'hint-bubble shake bg-[#ffe3ea] text-[#b8204a]' : pastel ? 'bg-white/90 text-[#5b5470]' : 'bg-white/90 font-mono text-neutral-700',
             )}
             key={duck ? 'duck' : 'ok'}
           >
-            {duck ? `🏠 Kopf einziehen! Hier nur ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m hoch` : `${hud.room || 'Wohnung'} · Decke ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m`}
+            {duck ? `🏠 Kopf einziehen! Hier nur ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m hoch` : hud.room === 'Balkon' ? 'Balkon · draußen 🌳' : `${hud.room || 'Wohnung'} · Decke ${(hud.ceil / 100).toFixed(2).replace('.', ',')} m`}
           </div>
           {isMobile() && <Joystick />}
         </>
@@ -518,6 +620,70 @@ export default function Scene3D() {
             ? '👆 drehen · 🤏 zoomen · Möbel antippen, dann ziehen'
             : 'Linke Maustaste drehen · rechte schieben · Rad zoomen · Möbel ziehen'}
       </div>
+    </div>
+  );
+}
+
+const DATES: [string, number, number][] = [
+  ['21. März', 2, 21],
+  ['21. Juni', 5, 21],
+  ['21. Sept.', 8, 21],
+  ['21. Dez.', 11, 21],
+];
+
+/** Uhrzeit-/Datumsregler für den Sonnenverlauf. */
+function SunPanel({ when, setWhen, play, setPlay, open, setOpen, pastel, sun }: { when: Date; setWhen: (d: Date) => void; play: boolean; setPlay: (b: boolean) => void; open: boolean; setOpen: (b: boolean) => void; pastel: boolean; sun: { azimuth: number; altitude: number } }) {
+  const apt = useStore((s) => s.project.apartment);
+  const bp = berlinParts(when);
+  const times = useMemo(() => sunTimes(when), [bp.y, bp.m, bp.d]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sunny = sunnyOpenings(apt, sun.azimuth, sun.altitude);
+  const rooms = [...new Set(sunny.map((s) => s.room))];
+  const hhmm = berlinTime;
+  const minutes = bp.h * 60 + bp.mi;
+  const setMinutes = (m: number) => setWhen(fromBerlin(bp.y, bp.m, bp.d, Math.floor(m / 60), m % 60));
+  const card = pastel ? 'rounded-[22px] bg-white/95 shadow-[0_8px_26px_rgba(80,60,140,0.18)] dark:bg-[#2a2738]/95' : 'rounded-lg border border-black/10 bg-white/95 shadow dark:border-white/10 dark:bg-neutral-800/95';
+  const icon = sun.altitude > 0 ? '☀️' : '🌙';
+  return (
+    <div className="absolute left-2 top-12 z-20 max-w-[calc(100%-16px)]" style={{ width: open ? 330 : undefined }}>
+      <button type="button" onClick={() => setOpen(!open)} className={cx('spring flex items-center gap-2 px-3 py-1.5 text-[13px] font-semibold', card, !pastel && 'font-mono text-[12px]')}>
+        <span>{icon}</span>
+        {berlinDate(when)} · {hhmm(when)}
+        <span className="text-neutral-400">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div className={cx('fade-up mt-1.5 p-3', card)}>
+          <div className="mb-2 flex items-center gap-2">
+            <button type="button" onClick={() => setPlay(!play)} className="spring flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white" aria-label={play ? 'Anhalten' : 'Tagesverlauf abspielen'}>
+              {play ? '❚❚' : '▶'}
+            </button>
+            <input type="range" min={300} max={1320} step={15} value={Math.min(1320, Math.max(300, minutes))} onChange={(e) => setMinutes(Number(e.target.value))} className="w-full accent-[rgb(var(--accent))]" aria-label="Uhrzeit" />
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            <button type="button" className="spring rounded-full bg-black/5 px-2.5 py-1 text-[12px] font-semibold dark:bg-white/10" onClick={() => { const n = berlinParts(new Date()); setWhen(fromBerlin(n.y, n.m, n.d, bp.h, bp.mi)); }}>
+              Heute
+            </button>
+            {DATES.map(([l, mo, d]) => (
+              <button key={l} type="button" className={cx('spring rounded-full px-2.5 py-1 text-[12px] font-semibold', bp.m === mo && bp.d === d ? 'bg-accent text-white' : 'bg-black/5 dark:bg-white/10')} onClick={() => setWhen(fromBerlin(bp.y, mo, d, bp.h, bp.mi))}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <div className="text-[12.5px] leading-snug text-neutral-600 dark:text-neutral-300">
+            {sun.altitude > 0 ? (
+              <>
+                Sonne aus <b>{compassName(sun.azimuth)}</b> ({Math.round(sun.azimuth)}°), <b>{Math.round(sun.altitude)}°</b> hoch.
+                <br />
+                {rooms.length ? <>☀️ Scheint herein: <b>{rooms.join(', ')}</b></> : 'Keine direkte Sonne in der Wohnung.'}
+              </>
+            ) : (
+              'Die Sonne ist untergegangen – Licht an. 🌙'
+            )}
+            <div className="mt-1 text-[11.5px] text-neutral-500">
+              Aufgang {hhmm(times.rise)} · Untergang {hhmm(times.set)} · {LOCATION.label}, Norden laut Originalplan
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

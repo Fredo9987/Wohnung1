@@ -1,10 +1,10 @@
 {
   "schema": "wohnplaner.apartment",
   "version": 2,
-  "revision": 6,
+  "revision": 7,
   "name": "Dachgeschosswohnung Stuttgart-Rohr",
   "unit": "cm",
-  "northDeg": 161,
+  "northDeg": 160,
   "notes": [
     "Quelle: maßstäblicher Originalplan (schräg fotografiert) + Exposé-Fotos, ausgewertet mit Perspektivkorrektur (Projekt grundriss-projekt/gen.py).",
     "Beschriftete Originalmaße (Quelle „Grundriss“): Hauptteil 8,00 × 8,00; 1,30 | 0,10 | 5,20 | 0,10 | 1,30; Wohnen 3,70 × 3,76; Wände 0,30 / 0,24; Balkon 3,00 × 2,00.",

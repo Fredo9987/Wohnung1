@@ -65,6 +65,13 @@ Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb de
 - Treppe vereinfacht als gerader Lauf dargestellt (im Original gewendelt); das Treppenhaus ist nicht möblierbar.
 - Abseiten hinter den Kniestockwänden sind nicht als Raum modelliert.
 
+## Ausrichtung, Sonne und Umgebung
+
+- **Norden** laut Nordpfeil im Originalplan: 160° im Uhrzeigersinn von Plan-oben (im Foto nachgemessen). Balkon = Süden, Wohnzimmerfenster = Westen, Küche/Schlafzimmer = Osten.
+- Sonnenstand: Stadtteil Stuttgart-Rohr (≈ 48,71° N, 9,10° O), astronomische Näherung (± 0,5°), Zeit immer deutsche Zeit inkl. Sommerzeit.
+- **Umgebung in 3D ist stilisiert, nicht vermessen:** Wohnungsboden ≈ 6 m über Gelände angenommen, Park mit Bäumen vor dem Südbalkon, Nachbarhaus östlich (wie auf den Balkonfotos), weitere Häuser als Platzhalter. Verschattung durch echte Nachbargebäude/Bäume kann abweichen.
+- Materialien nach den Exposé-Fotos: helles Eichen-Laminat, weiße Wände, Fliesen in Bad/WC/Küche, Balkon mit Sechseck-Fliesen, Holz-Sichtschutz und Holzdecke.
+
 ## Nachmessen (Priorität)
 
 1. Balkontür-Anlage: Plan 1,51 vs. Foto ≈ 1,76 (aktuell 1,76 = 0,82 fest + 0,94 Flügel).

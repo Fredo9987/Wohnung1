@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Apartment, Opening, RoofSlope, Room, Vec2, Wall } from '../model/types';
-import { add, clipHalfPlane, mul, norm, openingGeometry, slopeCovers, slopeDistance, slopeInward, sub, wallDir, wallLength, wallSolidIntervals } from '../geometry/geom';
+import { add, clipHalfPlane, mul, norm, openingGeometry, pointInPolygon, slopeCovers, slopeDistance, slopeInward, sub, wallDir, wallLength, wallSolidIntervals } from '../geometry/geom';
 
 /**
  * Umrechnung Plan → Three.js: Plan (x, y) in cm, Höhe z in cm → Welt (x, y = oben, z) in Metern.
@@ -72,12 +72,16 @@ export function slopeBreaks(apt: Apartment, w: Wall): number[] {
 
 export interface WallParts {
   solid: THREE.BufferGeometry[];
+  railing: THREE.BufferGeometry[];
+  frames: THREE.BufferGeometry[];
   glass: { geo: THREE.BufferGeometry; key: string }[];
   doors: { opening: Opening; wall: Wall }[];
 }
 
 export function buildWalls(apt: Apartment): WallParts {
   const solid: THREE.BufferGeometry[] = [];
+  const railing: THREE.BufferGeometry[] = [];
+  const frames: THREE.BufferGeometry[] = [];
   const glass: { geo: THREE.BufferGeometry; key: string }[] = [];
   const doors: { opening: Opening; wall: Wall }[] = [];
   for (const w of apt.walls) {
@@ -88,7 +92,7 @@ export function buildWalls(apt: Apartment): WallParts {
     const br = slopeBreaks(apt, w);
     for (const [t0, t1] of wallSolidIntervals(w, apt.openings, true)) {
       const g = wallPieceGeometry(w, t0, t1, zero, top, 25, br);
-      if (g) solid.push(g);
+      if (g) (w.kind === 'railing' ? railing : solid).push(g);
     }
     for (const o of apt.openings.filter((x) => x.wallId === w.id && x.kind !== 'roofWindow')) {
       const s0 = o.offset - o.width / 2;
@@ -105,11 +109,25 @@ export function buildWalls(apt: Apartment): WallParts {
         const thin: Wall = { ...w, thickness: 2 };
         const g = wallPieceGeometry(thin, s0, s1, () => sill, (t) => Math.min(head, top(t)));
         if (g && o.kind === 'window') glass.push({ geo: g, key: o.id });
+        // Weißer Kunststoffrahmen (6 cm) mit Mittelpfosten bei breiten Fenstern
+        const fr: Wall = { ...w, thickness: 7 };
+        const hd = (t: number) => Math.min(head, top(t));
+        const bars: [number, number, (t: number) => number, (t: number) => number][] = [
+          [s0, s0 + 6, () => sill, hd],
+          [s1 - 6, s1, () => sill, hd],
+          [s0, s1, () => sill, (t) => Math.min(sill + 6, hd(t))],
+          [s0, s1, (t) => hd(t) - 6, hd],
+        ];
+        if (o.kind === 'window' && o.width > 115) bars.push([o.offset - 3, o.offset + 3, () => sill, hd]);
+        for (const [a, b, lo, hi] of bars) {
+          const fg = wallPieceGeometry(fr, a, b, lo, hi);
+          if (fg) frames.push(fg);
+        }
       }
       if (o.kind === 'door' || o.kind === 'entranceDoor' || o.kind === 'balconyDoor') doors.push({ opening: o, wall: w });
     }
   }
-  return { solid, glass, doors };
+  return { solid, railing, frames, glass, doors };
 }
 
 /** Türblatt (geöffnet um 90°) als Box: Mittelpunkt, Drehung, Maße. */
@@ -137,9 +155,46 @@ function triangulateWithHeights(poly: Vec2[], heightAt: (p: Vec2) => number): TH
   for (const t of tris) idx.push(t[0], t[2], t[1]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(poly.flatMap((p) => [p.x / 100, p.y / 100]), 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/** Fußleisten (6 cm hoch) entlang der Raumkanten, Türöffnungen ausgespart. */
+export function baseboards(apt: Apartment): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  const doorPolys = apt.openings.filter((o) => o.kind !== 'window' && o.kind !== 'roofWindow').map((o) => openingGeometry(o, apt.walls.find((w) => w.id === o.wallId)!).polygon);
+  for (const r of apt.rooms.filter((x) => ['living', 'bedroom', 'office', 'hall'].includes(x.type))) {
+    const poly = r.polygon;
+    let area = 0;
+    poly.forEach((p, i) => (area += p.x * poly[(i + 1) % poly.length].y - poly[(i + 1) % poly.length].x * p.y));
+    const sign = area > 0 ? 1 : -1;
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      const L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (L < 2) return;
+      const d = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
+      const n = { x: -d.y * sign, y: d.x * sign }; // ins Rauminnere
+      let start: number | null = null;
+      const flush = (t1: number) => {
+        if (start != null && t1 - start > 3) {
+          const w: Wall = { id: 'bb', a: { x: a.x + d.x * start + n.x * 0.8, y: a.y + d.y * start + n.y * 0.8 }, b: { x: a.x + d.x * t1 + n.x * 0.8, y: a.y + d.y * t1 + n.y * 0.8 }, thickness: 1.6, height: 6, kind: 'interior', source: 'estimated' };
+          const g = wallPieceGeometry(w, 0, t1 - start, () => 0, () => 6, 1000);
+          if (g) out.push(g);
+        }
+        start = null;
+      };
+      for (let t = 0; t <= L; t += 4) {
+        const p = { x: a.x + d.x * t + n.x * 1, y: a.y + d.y * t + n.y * 1 };
+        const inDoor = doorPolys.some((dp) => pointInPolygon(p, dp, 2));
+        if (!inDoor && start == null) start = t;
+        if (inDoor && start != null) flush(t);
+      }
+      flush(L);
+    });
+  }
+  return out;
 }
 
 export function floorGeometry(r: Room): THREE.BufferGeometry | null {
