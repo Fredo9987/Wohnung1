@@ -237,7 +237,23 @@ export function roofWindowGeometry(apt: Apartment, o: Opening): THREE.BufferGeom
   const a1 = add(base(g.start), mul(n, dAt(h1)));
   const b1 = add(base(g.end), mul(n, dAt(h1)));
   const poly = [a0, b0, b1, a1];
-  return triangulateWithHeights(poly, (p) => s.kneeHeight + (slopeDistance(s, p) / s.extent) * (s.roomHeight - s.kneeHeight) - 1);
+  return triangulateWithHeights(poly, roofHeightFn(s));
+}
+
+const roofHeightFn = (s: RoofSlope) => (p: Vec2) => s.kneeHeight + (slopeDistance(s, p) / s.extent) * (s.roomHeight - s.kneeHeight) - 1;
+
+/** Eckpunkte (Plan + Höhe in cm) eines Dachfensters in der Schräge. */
+export function roofWindowQuad(apt: Apartment, o: Opening): { p: Vec2; h: number }[] | null {
+  const w = apt.walls.find((x) => x.id === o.wallId);
+  const s = apt.slopes.find((x) => (o.rooms ?? []).some((r) => x.roomIds.includes(r)));
+  if (!w || !s) return null;
+  const g = openingGeometry(o, w);
+  const n = slopeInward(s);
+  const h1 = Math.min(s.roomHeight, o.sill + o.height * Math.sin(Math.atan((s.roomHeight - s.kneeHeight) / s.extent)));
+  const dAt = (h: number) => ((h - s.kneeHeight) / (s.roomHeight - s.kneeHeight)) * s.extent;
+  const base = (p: Vec2) => add(p, mul(n, -slopeDistance(s, p)));
+  const hf = roofHeightFn(s);
+  return [add(base(g.start), mul(n, dAt(o.sill))), add(base(g.end), mul(n, dAt(o.sill))), add(base(g.end), mul(n, dAt(h1))), add(base(g.start), mul(n, dAt(h1)))].map((p) => ({ p, h: hf(p) + 1 }));
 }
 
 export function apartmentCenter(apt: Apartment) {

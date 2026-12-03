@@ -71,14 +71,14 @@ function House({ x0, z0, x1, z1, eave, ridge, alongZ, color = '#efe9df' }: { x0:
   }, [x0, x1, z0, z1]);
   return (
     <group>
-      <mesh position={[(x0 + x1) / 2, GROUND + h / 2, (z0 + z1) / 2]} castShadow receiveShadow material={wallMat}>
+      <mesh name="house" position={[(x0 + x1) / 2, GROUND + h / 2, (z0 + z1) / 2]} castShadow receiveShadow material={wallMat}>
         <boxGeometry args={[x1 - x0, h, z1 - z0]} />
       </mesh>
       {gables.map((g, i) => (
-        <mesh key={`g${i}`} geometry={g} material={wallMat} castShadow />
+        <mesh key={`g${i}`} name="house" geometry={g} material={wallMat} castShadow />
       ))}
       {roof.map((g, i) => (
-        <mesh key={`r${i}`} geometry={g} material={roofMat} castShadow receiveShadow />
+        <mesh key={`r${i}`} name="house" geometry={g} material={roofMat} castShadow receiveShadow />
       ))}
       {wins.map((w, i) => (
         <mesh key={`w${i}`} position={w.p}>
@@ -106,15 +106,16 @@ function Trees() {
     const r = rng(42);
     const out: { x: number; z: number; h: number; c: number }[] = [];
     // Park vor dem Südbalkon (Plan „oben“ = −z)
-    while (out.length < 46) {
-      const x = -24 + r() * 56;
-      const z = -62 + r() * 54;
-      if (z > -9 && x > -14 && x < 22) continue;
-      if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 4.5)) continue;
-      out.push({ x, z, h: 8 + r() * 9, c: r() });
+    // Parkbäume erst ab ca. 14 m Abstand und 5,5–10 m hoch: Kronen reichen etwa bis zur Höhe des Dachgeschosses
+    while (out.length < 40) {
+      const x = -26 + r() * 60;
+      const z = -64 + r() * 50;
+      if (z > -14 && x > -16 && x < 24) continue;
+      if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 4.8)) continue;
+      out.push({ x, z, h: 5.5 + r() * 4.5, c: r() });
     }
     // einzelne Bäume rundum
-    for (const [x, z] of [[-16, 14], [26, 8], [24, 22], [-20, 32], [6, 40], [30, -2], [-28, 4]]) out.push({ x, z, h: 7 + r() * 6, c: r() });
+    for (const [x, z] of [[-17, 15], [27, 8], [25, 22], [-20, 32], [6, 42], [31, -3], [-29, 4]]) out.push({ x, z, h: 5 + r() * 4, c: r() });
     return out;
   }, []);
   useLayoutEffect(() => {
@@ -135,11 +136,11 @@ function Trees() {
   }, [trees]);
   return (
     <group>
-      <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow>
+      <instancedMesh name="tree-trunks" ref={trunks} args={[undefined, undefined, trees.length]} castShadow>
         <cylinderGeometry args={[1, 1.2, 1, 7]} />
         <meshStandardMaterial color="#6b4f36" roughness={1} />
       </instancedMesh>
-      <instancedMesh ref={crowns} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <instancedMesh name="tree-crowns" ref={crowns} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial roughness={0.95} flatShading />
       </instancedMesh>
@@ -200,7 +201,7 @@ export default function Surroundings() {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 1 });
   }, []);
   return (
-    <group>
+    <group name="sun-outside">
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[4, GROUND, 4]} receiveShadow material={grassMat}>
         <planeGeometry args={[160, 160]} />
       </mesh>

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, Sky } from '@react-three/drei';
+import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
+import { Sunbeams, useSunLight } from './Sunbeams';
 import * as THREE from 'three';
 import { create } from 'zustand';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -85,30 +88,34 @@ function Apartment3D({ cut, showCeiling, pastel }: { cut: boolean; showCeiling: 
       skirting: new THREE.MeshStandardMaterial({ color: '#cfae86', roughness: 0.6 }),
       railing: new THREE.MeshStandardMaterial({ map: woodSlats(), roughness: 0.8, side: THREE.DoubleSide }),
       soffit: new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }),
+      // unsichtbar, wirft aber Schatten (ausgeblendete Decke, abgeschnittene Wände)
+      shadowOnly: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }),
     };
   }, [clip, pastel]);
   const floorMats = useMemo(() => Object.fromEntries(apt.rooms.map((r) => [r.id, floorMaterial(r.type, pastel)])), [apt.rooms, pastel]);
   return (
-    <group>
+    <group name="sun-apartment">
       {geo.floors.map(({ r, g }) => g && <mesh key={r.id} geometry={g} receiveShadow material={floorMats[r.id]} />)}
-      {geo.walls && <mesh geometry={geo.walls} material={m.wall} castShadow receiveShadow />}
-      {geo.railing && <mesh geometry={geo.railing} material={m.railing} castShadow receiveShadow />}
-      {geo.frames && <mesh geometry={geo.frames} material={m.frame} castShadow />}
+      {geo.walls && <mesh geometry={geo.walls} material={m.wall} castShadow={!cut} receiveShadow />}
+      {cut && geo.walls && <mesh geometry={geo.walls} material={m.shadowOnly} castShadow />}
+      {cut && geo.slopes && <mesh geometry={geo.slopes} material={m.shadowOnly} castShadow />}
+      {geo.railing && <mesh name="railing" geometry={geo.railing} material={m.railing} castShadow receiveShadow />}
+      {geo.frames && <mesh name="frames" geometry={geo.frames} material={m.frame} castShadow />}
       {geo.skirting && <mesh geometry={geo.skirting} material={m.skirting} />}
-      {geo.glass && <mesh geometry={geo.glass} material={m.glass} />}
+      {geo.glass && <mesh name="glass" geometry={geo.glass} material={m.glass} />}
       {geo.doors.map(({ opening, wall }) => {
         const leaf = doorLeaf(opening, wall);
         return (
-          <mesh key={opening.id} position={leaf.pos} rotation={[0, leaf.rotY, 0]} material={opening.kind === 'balconyDoor' ? m.glass : m.leaf} castShadow>
+          <mesh key={opening.id} name={opening.kind === 'balconyDoor' ? 'glass' : 'door'} position={leaf.pos} rotation={[0, leaf.rotY, 0]} material={opening.kind === 'balconyDoor' ? m.glass : m.leaf} castShadow={opening.kind !== 'balconyDoor'}>
             <boxGeometry args={leaf.size} />
           </mesh>
         );
       })}
-      {geo.slopes && <mesh geometry={geo.slopes} material={m.slope} castShadow receiveShadow />}
-      {geo.roofWins && <mesh geometry={geo.roofWins} material={m.glass} />}
-      {showCeiling && geo.ceiling && <mesh geometry={geo.ceiling} material={m.ceil} castShadow receiveShadow />}
+      {geo.slopes && <mesh geometry={geo.slopes} material={m.slope} castShadow={!cut} receiveShadow />}
+      {geo.roofWins && <mesh name="glass" geometry={geo.roofWins} material={m.glass} />}
+      {geo.ceiling && <mesh geometry={geo.ceiling} material={showCeiling ? m.ceil : m.shadowOnly} castShadow receiveShadow={showCeiling} />}
       {soffit && (
-        <mesh position={soffit.pos} material={m.soffit} castShadow receiveShadow>
+        <mesh name="soffit" position={soffit.pos} material={m.soffit} castShadow receiveShadow>
           <boxGeometry args={soffit.size} />
         </mesh>
       )}
@@ -143,16 +150,18 @@ function SunLights({ az, alt, center, shadowSize }: { az: number; alt: number; c
     <>
       <Sky distance={4500} sunPosition={[dir.x, dir.y, dir.z]} turbidity={6} rayleigh={alt > 0 ? 1.2 : 0.4} mieCoefficient={0.006} mieDirectionalG={0.8} />
       <fog attach="fog" args={[alt > 0 ? '#dfe8f0' : '#1b2233', 45, 170]} />
-      <hemisphereLight args={[alt > 0 ? '#dbe8ff' : '#26304a', alt > 0 ? '#cdbb9c' : '#1a1a22', 0.35 + 0.6 * day]} />
-      <ambientLight intensity={0.12 + 0.12 * day} />
+      {/* wenig Grundlicht, damit Sonnenflecken und Schatten im Raum richtig wirken */}
+      <hemisphereLight args={[alt > 0 ? '#dbe8ff' : '#26304a', alt > 0 ? '#bfa98a' : '#1a1a22', 0.3 + 0.5 * day]} />
+      <ambientLight intensity={0.08 + 0.08 * day} />
       <directionalLight
         ref={light}
         position={[target.x + dir.x * 30, target.y + dir.y * 30, target.z + dir.z * 30]}
-        intensity={alt > 0 ? 0.6 + 2.6 * day : 0}
+        intensity={alt > 0 ? 1.6 + 4.4 * day : 0}
         color={sunColor}
         castShadow={alt > 0}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.03}
+        shadow-normalBias={0.02}
+        shadow-radius={shadowSize > 2048 ? 3 : 2}
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-camera-left={-12}
         shadow-camera-right={12}
@@ -178,7 +187,7 @@ function Items3D({ onItemDown, shadows }: { onItemDown: (it: FurnitureItem, e: T
   const showChecks = useStore((s) => s.prefs.showChecks);
   const v = useValidation();
   return (
-    <group>
+    <group name="sun-items">
       {fixtures.map((f) => (
         <FurnitureMesh key={f.id} it={f} shadows={shadows} />
       ))}
@@ -423,7 +432,29 @@ function Joystick() {
 }
 
 // ---------------------------------------------------------------- Szene
-function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, sun }: { goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; sun: { azimuth: number; altitude: number } }) {
+export type Quality = 'ultra' | 'schön' | 'schnell';
+export const QUALITY_LABEL: Record<Quality, string> = { ultra: 'Ultra', schön: 'Schön', schnell: 'Schnell' };
+
+/** Videospiel-Look: Umgebungsverdeckung (Ecken/Kontaktschatten), Glühen heller Flächen, Filmkurve, Vignette. */
+function PostFX({ quality, walk }: { quality: Quality; walk: boolean }) {
+  if (quality === 'schnell') return null;
+  const ultra = quality === 'ultra';
+  const mobile = isMobile();
+  const fx = [
+    ultra ? <N8AO key="ao" aoRadius={0.7} distanceFalloff={0.8} intensity={mobile ? 1.8 : 2.4} quality={mobile || walk ? 'low' : 'high'} halfRes={mobile} color="#1a1410" /> : null,
+    <Bloom key="bloom" mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.25} intensity={0.55} radius={0.7} />,
+    <ToneMapping key="tm" mode={ToneMappingMode.ACES_FILMIC} />,
+    <Vignette key="vig" offset={0.32} darkness={0.42} />,
+    ultra && !mobile ? <SMAA key="smaa" /> : null,
+  ].filter(Boolean) as React.ReactElement[];
+  return (
+    <EffectComposer multisampling={0} enableNormalPass={false}>
+      {fx}
+    </EffectComposer>
+  );
+}
+
+function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStart, sun, quality }: { quality: Quality; goal: CamGoal; cut: boolean; showCeiling: boolean; pastel: boolean; controls: React.RefObject<OrbitControlsImpl | null>; walk: boolean; walkStart: { pos: Vec2; yaw: number } | null; sun: { azimuth: number; altitude: number } }) {
   const apt = useStore((s) => s.project.apartment);
   const c = useMemo(() => apartmentCenter(apt), [apt]);
   const { onItemDown, onMove, onUp } = useFloorDrag(controls);
@@ -431,6 +462,11 @@ function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStar
   const shadows = !isMobile() || walk;
   const items = useStore(activeItems);
   const invalidate = useThree((st) => st.invalidate);
+  const camera = useThree((st) => st.camera);
+  useEffect(() => {
+    // Test-/Screenshot-Zugriff
+    (window as unknown as { __scene3d?: unknown }).__scene3d = { camera, controls, invalidate };
+  }, [camera, controls, invalidate]);
   useEffect(() => {
     gl.localClippingEnabled = true;
     gl.toneMappingExposure = 1.05;
@@ -448,8 +484,10 @@ function SceneContent({ goal, cut, showCeiling, pastel, controls, walk, walkStar
   }, [gl, invalidate, sun.azimuth, sun.altitude, items, apt, walk, showCeiling, cut]);
   return (
     <>
-      <SunLights az={sun.azimuth} alt={sun.altitude} center={c} shadowSize={isMobile() ? 1024 : 2048} />
+      <SunLights az={sun.azimuth} alt={sun.altitude} center={c} shadowSize={quality === 'ultra' ? (isMobile() ? 2048 : 4096) : quality === 'schön' ? 2048 : 1024} />
       <Surroundings />
+      <Sunbeams az={sun.azimuth} alt={sun.altitude} version={items} beams={quality !== 'schnell' || !isMobile()} maxBounce={isMobile() ? 2 : 4} />
+      <PostFX quality={quality} walk={walk} />
       <Apartment3D cut={cut && !walk} showCeiling={showCeiling || walk} pastel={pastel} />
       <Items3D onItemDown={onItemDown} shadows={shadows} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x * M, -0.001, c.y * M]} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} visible={false}>
@@ -484,6 +522,23 @@ export default function Scene3D() {
   });
   const [play, setPlay] = useState(false);
   const [sunOpen, setSunOpen] = useState(false);
+  const [quality, setQualityState] = useState<Quality>(() => {
+    try {
+      const q = localStorage.getItem('wohnplaner.quality3d') as Quality | null;
+      if (q && q in QUALITY_LABEL) return q;
+    } catch {
+      /* ohne Speicher */
+    }
+    return isMobile() ? 'schön' : 'ultra';
+  });
+  const setQuality = (q: Quality) => {
+    setQualityState(q);
+    try {
+      localStorage.setItem('wohnplaner.quality3d', q);
+    } catch {
+      /* egal */
+    }
+  };
   const sun = useMemo(() => sunPosition(when), [when]);
   useEffect(() => {
     if (!play) return;
@@ -596,7 +651,7 @@ export default function Scene3D() {
         onPointerMissed={() => !walk && !sel?.locked && useStore.getState().select(null)}
         gl={{ antialias: !isMobile(), powerPreference: 'high-performance' }}
       >
-        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} sun={sun} />
+        <SceneContent goal={goal} cut={cut} showCeiling={showCeiling} pastel={pastel} controls={controls} walk={walk} walkStart={walkStart} sun={sun} quality={quality} />
       </Canvas>
       <div className="absolute left-2 right-2 top-2 z-10 flex gap-1.5 overflow-x-auto pb-1">
         {walk ? (
@@ -628,6 +683,9 @@ export default function Scene3D() {
             {r.name}
           </button>
         ))}
+        <button type="button" className={chip(quality === 'ultra')} title="Grafikqualität (Ultra = Umgebungsverdeckung, feinste Schatten)" onClick={() => setQuality(quality === 'ultra' ? 'schön' : quality === 'schön' ? 'schnell' : 'ultra')}>
+          {pastel ? '✨ ' : ''}Grafik: {QUALITY_LABEL[quality]}
+        </button>
       </div>
       <SunPanel when={when} setWhen={setWhen} play={play} setPlay={setPlay} open={sunOpen} setOpen={setSunOpen} pastel={pastel} sun={sun} />
       {walk && (
@@ -669,8 +727,19 @@ function SunPanel({ when, setWhen, play, setPlay, open, setOpen, pastel, sun }: 
   const apt = useStore((s) => s.project.apartment);
   const bp = berlinParts(when);
   const times = useMemo(() => sunTimes(when), [bp.y, bp.m, bp.d]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sunny = sunnyOpenings(apt, sun.azimuth, sun.altitude);
-  const rooms = [...new Set(sunny.map((s) => s.room))];
+  const fallback = sunnyOpenings(apt, sun.azimuth, sun.altitude);
+  const sunHits = useSunLight((s) => s.hits);
+  const ready = useSunLight((s) => s.ready);
+  // pro Raum: stärkster Lichteinfall (genau berechnet inkl. Bäume, Nachbarhäuser, Dachüberstand, Laibung)
+  const byRoom = new Map<string, { frac: number; blocker: string | null }>();
+  for (const h of Object.values(sunHits)) {
+    if (!h.room) continue;
+    const prev = byRoom.get(h.room);
+    if (!prev || h.frac > prev.frac) byRoom.set(h.room, { frac: h.frac, blocker: h.blocker });
+  }
+  const lit = ready ? [...byRoom].filter(([, v]) => v.frac >= 0.1).sort((a, b) => b[1].frac - a[1].frac) : fallback.map((f) => [f.room, { frac: 1, blocker: null }] as const);
+  const shaded = ready ? [...byRoom].filter(([, v]) => v.frac < 0.1 && v.blocker) : [];
+  const rooms = [...new Set(lit.map(([r]) => r))];
   const hhmm = berlinTime;
   const minutes = bp.h * 60 + bp.mi;
   const setMinutes = (m: number) => setWhen(fromBerlin(bp.y, bp.m, bp.d, Math.floor(m / 60), m % 60));
@@ -706,7 +775,25 @@ function SunPanel({ when, setWhen, play, setPlay, open, setOpen, pastel, sun }: 
               <>
                 Sonne aus <b>{compassName(sun.azimuth)}</b> ({Math.round(sun.azimuth)}°), <b>{Math.round(sun.altitude)}°</b> hoch.
                 <br />
-                {rooms.length ? <>☀️ Scheint herein: <b>{rooms.join(', ')}</b></> : 'Keine direkte Sonne in der Wohnung.'}
+                {rooms.length ? (
+                  <>
+                    ☀️ Scheint herein:{' '}
+                    {lit.map(([r, v], i) => (
+                      <span key={r}>
+                        {i > 0 && ', '}
+                        <b>{r}</b> {Math.round(v.frac * 100)} %{v.blocker && v.frac < 0.9 ? ` (teils ${v.blocker})` : ''}
+                      </span>
+                    ))}
+                  </>
+                ) : (
+                  'Keine direkte Sonne in der Wohnung.'
+                )}
+                {shaded.length > 0 && (
+                  <>
+                    <br />
+                    🌳 Verschattet: {shaded.map(([r, v]) => `${r} (${v.blocker})`).join(', ')}
+                  </>
+                )}
               </>
             ) : (
               'Die Sonne ist untergegangen – Licht an. 🌙'

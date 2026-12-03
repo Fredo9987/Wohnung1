@@ -22,7 +22,8 @@ Schalter **2D | 3D** (Computer: oben in der Leiste, iPhone: 🧊 in der Navigati
 - Alle Möbel und Einbauten (Küche, Bad, Heizkörper) maßstabsgetreu aus Breite/Tiefe/Höhe; problematische Möbel leuchten rot/orange
 - Möbel in 3D antippen und auf dem Boden verschieben (inkl. Einrasten und Prüfung)
 - Kamera: Übersicht, von oben und **Rundgang** in Ich-Perspektive (iPhone: Joystick + Wischen, Mac: WASD/Pfeiltasten + Maus) mit Kollision an Wänden und Möbeln; unter Schrägen duckt sich die Kamera („Kopf einziehen!“)
-- **Sonnenverlauf:** Datum + Uhrzeit (deutsche Zeit) einstellbar, ▶ spielt den Tag ab. Sonnenstand für Stuttgart-Rohr, Nordrichtung aus dem Originalplan (160°). Sonne scheint mit Schatten durch Fenster/Balkontür; Anzeige, in welche Räume gerade Sonne fällt, Auf-/Untergang; nachts warmes Innenlicht
+- **Sonnenverlauf:** Datum + Uhrzeit (deutsche Zeit) einstellbar, ▶ spielt den Tag ab. Sonnenstand für Stuttgart-Rohr, Nordrichtung aus dem Originalplan (160°). Sonne scheint mit Schatten durch Fenster/Balkontür; exakte Verschattung per Strahlverfolgung (Bäume, Nachbarhäuser, Dach, Balkongeländer/-dach, Laibung) mit Prozentangabe je Raum, sichtbare Lichtkegel, Sonnenflecken mit indirektem Licht; Auf-/Untergang; nachts warmes Innenlicht
+- **Grafik-Stufen** (Chip „Grafik“): Ultra (Umgebungsverdeckung, feinste Schatten, Glühen, Filmkurve), Schön (Standard am Handy), Schnell
 - **Umgebung** (stilisiert): Himmel passend zur Tageszeit, Park mit Bäumen vor dem Südbalkon, Nachbarhäuser mit Ziegeldach, eigene Dachflächen vor den Gauben
 - **Materialien nach den Exposé-Fotos:** helles Eichen-Laminat, Fliesen in Bad/Küche, Sechseck-Fliesen und Holz-Sichtschutz auf dem Balkon, Holzdecke, weiße Fensterrahmen, Fußleisten
 - Leistung: Wände und jedes Möbel als je eine zusammengefasste Geometrie, auf dem iPhone ohne Schatten und mit reduzierter Auflösung

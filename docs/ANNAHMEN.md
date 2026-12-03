@@ -69,7 +69,8 @@ Die Schrägen von Schlaf- und Arbeitszimmer betreffen nur den Teil außerhalb de
 
 - **Norden** laut Nordpfeil im Originalplan: 160° im Uhrzeigersinn von Plan-oben (im Foto nachgemessen). Balkon = Süden, Wohnzimmerfenster = Westen, Küche/Schlafzimmer = Osten.
 - Sonnenstand: Stadtteil Stuttgart-Rohr (≈ 48,71° N, 9,10° O), astronomische Näherung (± 0,5°), Zeit immer deutsche Zeit inkl. Sommerzeit.
-- **Umgebung in 3D ist stilisiert, nicht vermessen:** Wohnungsboden ≈ 6 m über Gelände angenommen, Park mit Bäumen vor dem Südbalkon, Nachbarhaus östlich (wie auf den Balkonfotos), weitere Häuser als Platzhalter. Verschattung durch echte Nachbargebäude/Bäume kann abweichen.
+- **Umgebung in 3D ist stilisiert, nicht vermessen:** Wohnungsboden ≈ 6 m über Gelände angenommen, Park mit Bäumen vor dem Südbalkon, Nachbarhaus östlich (wie auf den Balkonfotos), weitere Häuser als Platzhalter. Verschattung durch echte Nachbargebäude/Bäume kann abweichen. Parkbäume 5,5–10 m hoch, ab ca. 14 m Abstand zum Balkon (Kronen etwa auf Höhe des Dachgeschosses).
+- Sonneneinfall wird je Fenster per Strahlverfolgung berechnet (5 Messpunkte pro Glasfläche): verdeckt durch Bäume (Laub lässt ca. 25 % durch), Nachbarhäuser, eigenes Dach/Gauben, Balkongeländer (Holz-Sichtschutz), Balkondach und Fensterlaibung. Lichtkegel enden am ersten Hindernis im Raum (Boden, Wand, Möbel).
 - Materialien nach den Exposé-Fotos: helles Eichen-Laminat, weiße Wände, Fliesen in Bad/WC/Küche, Balkon mit Sechseck-Fliesen, Holz-Sichtschutz und Holzdecke.
 
 ## Nachmessen (Priorität)

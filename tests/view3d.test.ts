@@ -52,3 +52,20 @@ describe('3D-Modell aus denselben Projektdaten', () => {
     }
   });
 });
+
+describe('Sonnenstrahlen', () => {
+  it('jede Fensteröffnung hat eine Glasfläche mit Außen-Normale; Balkontür zeigt nach Süden (Plan oben)', async () => {
+    const { apertures } = await import('../src/view3d/Sunbeams');
+    const apt = defaultApartment();
+    const aps = apertures(apt);
+    const windows = apt.openings.filter((o) => o.kind === 'window' || o.kind === 'balconyDoor' || o.kind === 'roofWindow');
+    expect(aps.length).toBe(windows.length);
+    for (const a of aps) {
+      expect(a.corners).toHaveLength(4);
+      expect(a.out.length()).toBeCloseTo(1, 3);
+    }
+    const door = aps.find((a) => a.kind === 'balconyDoor')!;
+    expect(door.out.z).toBeLessThan(-0.9);
+    expect(Math.min(...door.corners.map((c) => c.y))).toBeGreaterThanOrEqual(0);
+  });
+});
