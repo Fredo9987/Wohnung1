@@ -7,16 +7,17 @@ import { footprintPoints } from '../src/checks/footprint';
 describe('Einrichtungsvarianten', () => {
   const apt = defaultApartment();
   const layouts = presetLayouts();
-  it('enthält fünf Varianten', () => expect(layouts).toHaveLength(5));
+  it('enthält sechs Varianten', () => expect(layouts).toHaveLength(6));
   for (const l of layouts) {
     it(`${l.name}: keine Fehler und keine Warnungen mit realen Möbelmaßen`, () => {
       const r = validate(apt, l.items, { minWalkway: 60, standingHeight: 200 });
       const bad = r.issues.filter((i) => i.severity !== 'info').map((i) => i.message);
       expect(bad).toEqual([]);
     });
-    it(`${l.name}: Sofa im Wohnzimmer steht unter der Dachschräge`, () => {
+    it(`${l.name}: Sofa (bzw. beim Heimkino der Fernseher) nutzt die Dachschräge`, () => {
       const r = validate(apt, l.items, { minWalkway: 60, standingHeight: 200 });
-      const sofa = l.items.find((i) => (i.symbol === 'sofa' || i.symbol === 'cornerSofa') && r.roomOf.get(i.id) === 'wohnen');
+      // Heimkino: dort nutzt der Fernseher die Schräge, das Sofa steht gegenüber
+      const sofa = l.items.find((i) => (l.id === 'preset-kino' ? i.symbol === 'tv' : i.symbol === 'sofa' || i.symbol === 'cornerSofa') && r.roomOf.get(i.id) === 'wohnen');
       expect(sofa).toBeTruthy();
       const minX = Math.min(...footprintPoints(sofa!).map((p) => p.x));
       expect(minX).toBeLessThan(210 + 59); // reicht in den Schrägenbereich (Kniestock x = 210, Ausdehnung 59 cm)

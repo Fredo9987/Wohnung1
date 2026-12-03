@@ -139,6 +139,25 @@ export function presetLayouts(): Layout[] {
       ...hall,
     ]),
 
+    L('kino', '6 · Heimkino 75″ an der Schräge', 'Fernseher 75″ an der Kniestockwand (passt unter die Schräge), Sofa gegenüber mit 30 cm Abstand zum Nachtspeicher, kleiner Esstisch am Balkon.', [
+      ['rug-160x230', 340, 415, 90, { color: '#cfc6b8' }],
+      ['lowboard-180-low', 230, 410, 270, { name: 'TV-Lowboard flach 180' }],
+      ['tv-75', 232.5, 410, 270, { name: 'Fernseher 75″' }],
+      ['sofa-3', 467.5, 415, 90, { name: 'Sofa 2,5-Sitzer (190)', width: 190, color: '#5e646c' }],
+      ['coffee-round', 380, 480, 0, { name: 'Beistelltisch rund Ø 60', width: 60, depth: 60 }],
+      ['dining-round-80', 290, 265, 0, { name: 'Esstisch rund Ø 80' }],
+      ['chair', 236, 265, 270],
+      ['chair', 290, 328, 180],
+      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ['reading-lamp', 232, 520, 0, { name: 'Leselampe' }],
+      ...balconyCafe,
+      ...bedroom,
+      ...officeDesks,
+      ['shelf-140x35', 427.5, 1130, 270, { name: 'Regal an der Trennwand' }],
+      ['sofa-bed', 587.5, 1252, 90, { name: 'Gäste-Schlafsofa' }],
+      ...hall,
+    ]),
+
     L('fengshui', '5 · Wohlfühlen & Feng Shui', 'Sofa mit dem Rücken zur Wand und Blick auf Tür und Fenster, Essplatz im Licht, Arbeitsplätze mit Blick zur Tür.', [
       ['sofa-3', 257.5, 490, 270, { name: 'Sofa (Rücken zur Schräge)', color: '#8c9a8f' }],
       ['rug-round', 370, 490, 0, { color: '#e3d6c3' }],

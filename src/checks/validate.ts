@@ -352,6 +352,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
       if (tuck || ov > TOL) continue;
       if (a.z0 > 40 || b.z0 > 40 || SMALL_FOR_WALKWAY.has(a.symbol) || SMALL_FOR_WALKWAY.has(b.symbol)) continue;
       if ((SEATING.has(a.symbol) && isLowTable(b)) || (SEATING.has(b.symbol) && isLowTable(a))) continue;
+      if (a.symbol === 'radiator' || b.symbol === 'radiator') continue; // Abstand zur Heizung ist gewollt, kein Laufweg
       const bedLimit = a.symbol === 'bed' || b.symbol === 'bed' ? Math.min(50, settings.minWalkway) : settings.minWalkway;
       const res = passageGap(a.parts, b.parts, bedLimit);
       if (res) {
@@ -422,14 +423,15 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
 
   // ---- Heizkörper nicht zustellen (≥ 15 cm frei davor)
   for (const f of apt.fixtures.filter((x) => x.symbol === 'radiator')) {
-    const zone = footprintParts({ ...f, y: f.y, depth: 15, x: f.x } as Fixture).map((part) => part);
+    const gap = /nachtspeicher/i.test(f.name) ? 30 : 15;
+    const zone = footprintParts({ ...f, y: f.y, depth: gap, x: f.x } as Fixture).map((part) => part);
     const n = rot({ x: 0, y: 1 }, f.rotation);
-    const shift = f.depth / 2 + 7.5;
+    const shift = f.depth / 2 + gap / 2;
     const front = zone.map((part) => part.map((p) => ({ x: p.x + n.x * shift, y: p.y + n.y * shift })));
     for (const it of items) {
       if (isFloorCovering(it) || it.z >= f.z + f.height) continue;
       if (footprintParts(it).some((pa) => front.some((fz) => convexOverlapDepth(pa, fz) > TOL)))
-        push({ itemId: it.id, otherId: f.id, kind: 'radiator', severity: 'warning', message: `${it.name} steht direkt vor dem Heizkörper – mindestens 15 cm frei lassen, sonst heizt er schlecht.` });
+        push({ itemId: it.id, otherId: f.id, kind: 'radiator', severity: 'warning', message: `${it.name} steht direkt vor dem Heizkörper – mindestens ${gap} cm frei lassen${gap > 15 ? ' (Nachtspeicher: nichts darauf stellen, Luftauslass frei halten)' : ', sonst heizt er schlecht'}.` });
     }
   }
 

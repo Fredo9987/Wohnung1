@@ -236,7 +236,8 @@ export function wellbeing(apt: Apartment, items: FurnitureItem[], v0: Validation
         if (!best || d < best.d) best = { s, d };
       }
     }
-    const diagIn = t.width / 0.8716 / 2.54;
+    const named = t.name.match(/(\d{2,3})\s*(?:″|"|Zoll)/);
+    const diagIn = named ? Number(named[1]) : t.width / 0.8716 / 2.54;
     if (!best) {
       tv.push({ grade: 'bad', text: `${t.name}: Kein Sofa/Sessel schaut direkt auf den Fernseher.`, itemId: t.id });
       continue;

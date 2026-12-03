@@ -69,10 +69,12 @@ export const CATALOG: CatalogEntry[] = [
   // Fernseher
   c('tv-55', 'Fernseher 55″', 'Fernseher', 'tv', 123, 25, 77, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
   c('tv-58', 'Fernseher 58″ (max. für die Wand neben der Balkontür)', 'Fernseher', 'tv', 129, 25, 83, '#1d1f22', 'Kunststoff', { z: 48, params: { stand: true } }),
+  c('tv-75', 'Fernseher 75″ (168 × 97 cm Bild)', 'Fernseher', 'tv', 168, 35, 104, '#1d1f22', 'Kunststoff', { z: 40, params: { stand: true } }),
   c('tv-65', 'Fernseher 65″', 'Fernseher', 'tv', 145, 27, 90, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
   c('tv-48', 'Fernseher 48″', 'Fernseher', 'tv', 107, 23, 68, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
   c('projector-screen', 'Beamer-Leinwand 200 cm', 'Fernseher', 'tv', 210, 10, 10, '#d8d8d8', 'Gewebe', { z: 190, params: { stand: false } }),
   // TV-Lowboards
+  c('lowboard-180-low', 'TV-Lowboard flach 180 × 40 × 40', 'TV-Lowboards', 'lowboard', 180, 40, 40, '#c2a888', 'Eiche', { params: { doors: 3 } }),
   c('lowboard-160', 'TV-Lowboard 160 × 40', 'TV-Lowboards', 'lowboard', 160, 40, 50, '#c2a888', 'Eiche', { params: { doors: 3 } }),
   c('lowboard-200', 'TV-Lowboard 200 × 42', 'TV-Lowboards', 'lowboard', 200, 42, 45, '#3e3a36', 'Nussbaum dunkel', { params: { doors: 4 } }),
   c('lowboard-120', 'TV-Lowboard 120 × 38', 'TV-Lowboards', 'lowboard', 120, 38, 48, '#ece8e1', 'Holzwerkstoff', { params: { doors: 2 } }),
