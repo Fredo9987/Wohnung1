@@ -9,6 +9,8 @@ import { CustomFurnitureDialog, FurnitureList, GeometryEditor, HelpPanel, Issues
 import { BottomSheet, IconButton, cx } from './ui/components';
 import ItemHint from './ui/ItemHint';
 import WellbeingPanel, { ScoreChip } from './ui/WellbeingPanel';
+import AutoArrangePanel from './ui/AutoArrangePanel';
+import CompareView from './ui/CompareView';
 import { DragGhost, TrashZone } from './ui/DragLayer';
 
 const Scene3D = lazy(() => import('./view3d/Scene3D'));
@@ -59,6 +61,8 @@ const SHEET_TITLES: Partial<Record<Sheet, string>> = {
   issues: 'Prüfergebnisse',
   help: 'Hilfe & Annahmen',
   score: 'Wohlfühl-Check',
+  auto: '✨ Automatisch einrichten',
+  compare: 'Varianten vergleichen',
 };
 
 function SheetContent({ sheet, close }: { sheet: Sheet; close: () => void }) {
@@ -83,6 +87,10 @@ function SheetContent({ sheet, close }: { sheet: Sheet; close: () => void }) {
       return <HelpPanel />;
     case 'score':
       return <WellbeingPanel onPick={() => useStore.getState().setSheet('props')} />;
+    case 'auto':
+      return <AutoArrangePanel onDone={close} />;
+    case 'compare':
+      return <CompareView onPick={close} />;
     default:
       return null;
   }
@@ -205,16 +213,20 @@ export default function App() {
   if (isDesktop) {
     const rightTab: Sheet = sheet === 'none' || sheet === 'library' || sheet === 'custom' ? 'props' : sheet;
     const tabs: [Sheet, string][] = [
-      ['props', 'Eigenschaften'],
+      ['props', 'Details'],
       ['score', 'Bewertung'],
       ['issues', `Prüfung${issuesBadge ? ` (${issuesBadge})` : ''}`],
       ['variants', 'Varianten'],
-      ['list', 'Liste'],
+    ];
+    const moreTabs: [Sheet, string][] = [
+      ['list', 'Liste & Kosten'],
       ['view', 'Ansicht'],
       ['geometry', 'Grundriss'],
       ['more', 'Projekt'],
       ['help', 'Hilfe'],
     ];
+    const inMore = moreTabs.find(([k]) => k === rightTab);
+    const wide = rightTab === 'compare' || rightTab === 'auto';
     return (
       <div className="flex h-full flex-col bg-[#f6f5f2] text-neutral-900 dark:bg-[#151618] dark:text-neutral-100">
         {!focusMode && (
@@ -227,6 +239,12 @@ export default function App() {
               {layoutName} ▾
             </button>
             <ModeSwitch pastel={false} />
+            <button type="button" onClick={() => setSheet('auto')} className={cx('h-8 rounded-lg px-3 text-[13px] font-semibold', sheet === 'auto' ? 'bg-accent text-white' : 'bg-accent-soft text-accent hover:brightness-95 dark:bg-accent/25 dark:text-accent-dark')}>
+              ✨ Automatisch einrichten
+            </button>
+            <button type="button" onClick={() => setSheet('compare')} className={cx('h-8 rounded-lg px-3 text-[13px] font-semibold', sheet === 'compare' ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] hover:bg-black/10 dark:bg-white/10')}>
+              ⚖️ Vergleichen
+            </button>
             <div className="mx-2 h-6 w-px bg-black/10 dark:bg-white/10" />
             <IconButton label="Rückgängig (⌘Z)" onClick={undo} disabled={!past}>
               <IconUndo />
@@ -273,13 +291,26 @@ export default function App() {
             )}
           </main>
           {!focusMode && (
-            <aside className="flex w-[360px] shrink-0 flex-col border-l border-black/5 dark:border-white/10 xl:w-[390px]">
-              <div className="flex flex-wrap gap-1 border-b border-black/5 p-2 dark:border-white/10">
-                {tabs.map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => setSheet(k)} className={cx('h-8 rounded-lg px-2.5 text-[13px] font-medium', rightTab === k ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'hover:bg-black/5 dark:hover:bg-white/10')}>
-                    {l}
-                  </button>
-                ))}
+            <aside className={cx('flex shrink-0 flex-col border-l border-black/5 transition-[width] duration-200 dark:border-white/10', wide ? 'w-[560px] xl:w-[640px]' : 'w-[360px] xl:w-[390px]')}>
+              <div className="flex items-center gap-1 border-b border-black/5 p-2 dark:border-white/10">
+                {wide ? (
+                  <>
+                    <span className="px-2 text-[14px] font-semibold">{SHEET_TITLES[rightTab]}</span>
+                    <div className="flex-1" />
+                    <button type="button" onClick={() => setSheet('props')} className="h-8 rounded-lg px-2.5 text-[13px] font-medium hover:bg-black/5 dark:hover:bg-white/10">
+                      Schließen ✕
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {tabs.map(([k, l]) => (
+                      <button key={k} type="button" onClick={() => setSheet(k)} className={cx('h-8 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium', rightTab === k ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'hover:bg-black/5 dark:hover:bg-white/10')}>
+                        {l}
+                      </button>
+                    ))}
+                    <MoreTabs tabs={moreTabs} active={inMore?.[0]} onPick={setSheet} />
+                  </>
+                )}
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {rightTab === 'props' && selection && <h2 className="mb-2 text-lg font-semibold">{selectionTitle()}</h2>}
@@ -303,7 +334,7 @@ export default function App() {
     { key: 'view', label: 'Ansicht', icon: <span className="text-[22px] leading-none">👀</span>, onClick: () => setSheet(sheet === 'view' ? 'none' : 'view'), active: sheet === 'view' },
     { key: '3d', label: mode3d ? '2D-Plan' : '3D', icon: <span className="text-[22px] leading-none">{mode3d ? '📐' : '🧊'}</span>, onClick: () => useStore.getState().setMode3d(!mode3d), active: mode3d },
     { key: 'measure', label: 'Messen', icon: <span className="text-[22px] leading-none">📏</span>, onClick: () => { useStore.getState().setMode3d(false); setTool(tool === 'measure' ? 'select' : 'measure'); }, active: tool === 'measure' },
-    { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => setSheet(sheet === 'variants' ? 'none' : 'variants'), active: sheet === 'variants' },
+    { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => setSheet(['variants', 'auto', 'compare'].includes(sheet) ? 'none' : 'variants'), active: ['variants', 'auto', 'compare'].includes(sheet) },
     { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">✨</span>, onClick: () => setSheet(['more', 'list', 'geometry', 'help', 'score'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help', 'score'].includes(sheet) },
   ];
   const sheetOpen = sheet !== 'none' && sheet !== 'custom' && !(sheet === 'props' && !selection);
@@ -384,7 +415,7 @@ export default function App() {
           if (sheet === 'props') useStore.getState().select(null);
           setSheet('none');
         }}
-        initial={sheet === 'props' ? 'peek' : sheet === 'library' || sheet === 'geometry' || sheet === 'list' ? 'full' : 'half'}
+        initial={sheet === 'props' ? 'peek' : sheet === 'library' || sheet === 'geometry' || sheet === 'list' || sheet === 'auto' || sheet === 'compare' ? 'full' : 'half'}
         bottom={focusMode ? 0 : 78}
         contentKey={sheet}
         hidden={!!libDrag || (dragging && !!liftedId)}
@@ -465,6 +496,38 @@ function Toast({ text }: { text: string | null }) {
   return (
     <div className="toast-pop pointer-events-none fixed left-1/2 top-16 z-[60] rounded-full bg-neutral-900/85 px-4 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur" role="status">
       {text}
+    </div>
+  );
+}
+
+function MoreTabs({ tabs, active, onPick }: { tabs: [Sheet, string][]; active?: Sheet; onPick: (s: Sheet) => void }) {
+  const [open, setOpen] = useState(false);
+  const label = tabs.find(([k]) => k === active)?.[1];
+  return (
+    <div className="relative ml-auto">
+      <button type="button" onClick={() => setOpen(!open)} className={cx('h-8 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium', active ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'hover:bg-black/5 dark:hover:bg-white/10')}>
+        {label ?? 'Mehr'} ▾
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-9 z-50 w-40 overflow-hidden rounded-xl border border-black/10 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-neutral-800">
+            {tabs.map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  onPick(k);
+                  setOpen(false);
+                }}
+                className={cx('block w-full px-3 py-2 text-left text-[13px]', k === active ? 'font-semibold text-accent dark:text-accent-dark' : 'hover:bg-black/5 dark:hover:bg-white/10')}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

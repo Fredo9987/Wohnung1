@@ -197,17 +197,28 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
           <IconPlus size={18} /> Eigenes
         </button>
       </div>
-      <div className={cx('-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1', !compact && 'lg:flex-wrap lg:overflow-visible')}>
-        <Chip active={!cat} onClick={() => setCat(null)}>
-          Alle
-        </Chip>
-        {CATEGORIES.map((c) => (
-          <Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}>
-            {skin === 'app' && <span className="mr-1">{CATEGORY_EMOJI[c]}</span>}
-            {c}
+      {!compact && skin === 'cad' ? (
+        <select value={cat ?? ''} onChange={(e) => setCat(e.target.value || null)} className="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm font-medium dark:border-white/10 dark:bg-neutral-800" aria-label="Kategorie">
+          <option value="">Alle Kategorien</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <Chip active={!cat} onClick={() => setCat(null)}>
+            Alle
           </Chip>
-        ))}
-      </div>
+          {CATEGORIES.map((c) => (
+            <Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}>
+              {skin === 'app' && <span className="mr-1">{CATEGORY_EMOJI[c]}</span>}
+              {c}
+            </Chip>
+          ))}
+        </div>
+      )}
       {grouped.map(([c, list]) => (
         <div key={c}>
           <div className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">

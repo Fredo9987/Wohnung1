@@ -47,6 +47,11 @@ Bewertet jede Variante mit 0–100 Punkten in acht Kategorien – mit verständl
 | ☯️ Wohlfühlen & Feng Shui | Sofa mit Rücken zur Wand und Blick zur Tür, Esstisch, freier Eingang, Teppich |
 | 🧺 Alltag & Stauraum | Schrankfront für zwei, Kaffeestation, Gästebett, Balkon |
 
+## Automatisch einrichten & Varianten vergleichen
+
+- **✨ Automatisch einrichten** (Kopfleiste am Computer, „Varianten“ am iPhone): Raum wählen, Möbel abhaken, die umgestellt werden dürfen. Ein Web Worker probiert in ~4 s über tausend Anordnungen (Rücken an jeder Wand, frei im Raum, TV bleibt auf dem Lowboard, Stühle am Tisch) und bewertet jede mit Prüfung + Wohlfühl-Check. Die 3 besten Vorschläge lassen sich übernehmen (mit Rückgängig) oder als neue Variante speichern.
+- **⚖️ Vergleichen:** zwei Varianten nebeneinander mit Plan, Punkten je Kategorie, Fehlern/Warnungen, freier Bodenfläche, Möbelanzahl und Kosten – das Bessere ist grün markiert.
+
 ## Funktionen
 
 - Maßstabsgetreuer Grundriss (1 Einheit = 1 cm) mit Wänden, Wandstärken, Türen inkl. Aufschlag, Fenstern, Dachfenstern, Balkon, Treppenhaus, Einbauküche und Sanitär

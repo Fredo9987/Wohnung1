@@ -69,6 +69,18 @@ export function VariantsPanel({ onDone }: { onDone?: () => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div>
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => s.setSheet('auto')} className="spring flex flex-col items-start rounded-2xl bg-accent-soft p-3 text-left dark:bg-accent/25">
+          <span className="text-xl">✨</span>
+          <span className="text-[14px] font-bold">Automatisch einrichten</span>
+          <span className="text-[12px] text-neutral-500">Top 3 Anordnungen für einen Raum</span>
+        </button>
+        <button type="button" onClick={() => s.setSheet('compare')} className="spring flex flex-col items-start rounded-2xl bg-black/[0.04] p-3 text-left dark:bg-white/10">
+          <span className="text-xl">⚖️</span>
+          <span className="text-[14px] font-bold">Vergleichen</span>
+          <span className="text-[12px] text-neutral-500">Zwei Varianten nebeneinander</span>
+        </button>
+      </div>
       <div className="space-y-2">
         {project.layouts.map((l) => {
           const active = l.id === project.activeLayoutId;
