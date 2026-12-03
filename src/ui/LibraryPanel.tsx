@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '../data/catalog';
 import { CATEGORIES, type CatalogEntry } from '../model/types';
 import { useStore } from '../store/useStore';
@@ -9,6 +9,133 @@ import { roomAt } from '../checks/validate';
 import { labelPoint } from '../render/planData';
 import { useTheme } from './useTheme';
 import { CATEGORY_EMOJI } from './AppExtras';
+import { findFreeSpot } from '../editor/placement';
+import { clientToPlan, overTrash } from '../editor/PlanCanvas';
+import { snapItem, snapSegments } from '../editor/snap';
+import { activeItems } from '../store/useStore';
+
+/** Antippen: Möbel an einem freien Platz nahe der Bildmitte einfügen. */
+export function addAtFreeSpot(e: CatalogEntry) {
+  const s = useStore.getState();
+  const near = spawnPoint();
+  const p = findFreeSpot(s.project.apartment, activeItems(s), e, near) ?? near;
+  s.addItem(e, p);
+}
+
+/** Möbel-Karte aus der Bibliothek ziehen (Maus sofort, Finger nach kurzem Halten). */
+function useCardDrag(e: CatalogEntry, onDropped?: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const st = useRef<{ x: number; y: number; id: number; touch: boolean; active: boolean; timer?: ReturnType<typeof setTimeout> } | null>(null);
+  const suppressClick = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const tm = (ev: TouchEvent) => {
+      if (st.current?.active) ev.preventDefault();
+    };
+    el.addEventListener('touchmove', tm, { passive: false });
+    return () => el.removeEventListener('touchmove', tm);
+  }, []);
+  const activate = (x: number, y: number, id: number) => {
+    const c = st.current;
+    if (!c) return;
+    c.active = true;
+    suppressClick.current = true;
+    try {
+      ref.current?.setPointerCapture(id);
+    } catch {
+      /* ignorieren */
+    }
+    navigator.vibrate?.(12);
+    useStore.getState().setLibDrag({ entry: e, x, y });
+  };
+  const finish = (x: number, y: number) => {
+    const c = st.current;
+    st.current = null;
+    if (c?.timer) clearTimeout(c.timer);
+    if (!c?.active) return;
+    const s = useStore.getState();
+    const trash = overTrash(x, y);
+    s.setLibDrag(null);
+    s.setTrashHover(false);
+    if (trash) return s.showToast('Verworfen');
+    const p = s.mode3d ? null : clientToPlan(x, y);
+    if (!p) return s.showToast('Zum Platzieren auf den Grundriss ziehen');
+    const snapped = s.prefs.snap ? snapItem({ x: p.x, y: p.y, width: e.width, depth: e.depth, rotation: 0 }, snapSegments(s.project.apartment, activeItems(s)), Math.min(14, 11 / s.view.scale), s.prefs.grid) : p;
+    const id = s.addItem(e, { x: Math.round(snapped.x), y: Math.round(snapped.y) });
+    s.setFlash({ itemId: id, text: 'Passt!' });
+    onDropped?.();
+  };
+  return {
+    ref,
+    onPointerDown: (ev: React.PointerEvent) => {
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      const touch = ev.pointerType !== 'mouse';
+      suppressClick.current = false;
+      st.current = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, touch, active: false };
+      if (touch) {
+        const { clientX, clientY, pointerId } = ev;
+        st.current.timer = setTimeout(() => activate(clientX, clientY, pointerId), 260);
+      }
+    },
+    onPointerMove: (ev: React.PointerEvent) => {
+      const c = st.current;
+      if (!c || c.id !== ev.pointerId) return;
+      const moved = Math.hypot(ev.clientX - c.x, ev.clientY - c.y);
+      if (!c.active) {
+        if (c.touch) {
+          if (moved > 10 && c.timer) {
+            clearTimeout(c.timer);
+            st.current = null; // Wischen = Liste scrollen
+          }
+          return;
+        }
+        if (moved > 5) activate(ev.clientX, ev.clientY, ev.pointerId);
+        else return;
+      }
+      const s = useStore.getState();
+      s.setLibDrag({ entry: e, x: ev.clientX, y: ev.clientY });
+      s.setTrashHover(overTrash(ev.clientX, ev.clientY));
+    },
+    onPointerUp: (ev: React.PointerEvent) => finish(ev.clientX, ev.clientY),
+    onPointerCancel: () => {
+      const c = st.current;
+      if (c?.timer) clearTimeout(c.timer);
+      st.current = null;
+      if (c?.active) {
+        useStore.getState().setLibDrag(null);
+        useStore.getState().setTrashHover(false);
+      }
+    },
+    onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
+    wasDragged: () => suppressClick.current,
+  };
+}
+
+function LibraryCard({ e, onPick, onDropped, children, className }: { e: CatalogEntry; onPick: () => void; onDropped?: () => void; children: React.ReactNode; className: string }) {
+  const d = useCardDrag(e, onDropped);
+  return (
+    <div
+      ref={d.ref}
+      role="button"
+      tabIndex={0}
+      onPointerDown={d.onPointerDown}
+      onPointerMove={d.onPointerMove}
+      onPointerUp={d.onPointerUp}
+      onPointerCancel={d.onPointerCancel}
+      onContextMenu={d.onContextMenu}
+      onClick={() => {
+        if (d.wasDragged()) return;
+        onPick();
+      }}
+      onKeyDown={(ev) => ev.key === 'Enter' && onPick()}
+      className={className}
+      style={{ WebkitTouchCallout: 'none' }}
+    >
+      {children}
+    </div>
+  );
+}
 
 /** Einfügepunkt: Bildmitte, falls in einem möblierbaren Raum, sonst Mitte des nächsten Raums. */
 export function spawnPoint() {
@@ -36,7 +163,6 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const custom = useStore((s) => s.project.customCatalog);
-  const addItem = useStore((s) => s.addItem);
   const setSheet = useStore((s) => s.setSheet);
   const deleteCustom = useStore((s) => s.deleteCustomEntry);
   const theme = useTheme();
@@ -56,7 +182,7 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
   }, [filtered]);
 
   const pick = (e: CatalogEntry) => {
-    addItem(e, spawnPoint());
+    addAtFreeSpot(e);
     onPicked?.();
   };
 
@@ -90,14 +216,11 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
             {list.map((e) => (
-              <div
+              <LibraryCard
                 key={e.id}
-                role="button"
-                tabIndex={0}
-                draggable
-                onDragStart={(ev) => ev.dataTransfer.setData('text/x-wohnplaner-catalog', e.id)}
-                onClick={() => pick(e)}
-                onKeyDown={(ev) => ev.key === 'Enter' && pick(e)}
+                e={e}
+                onPick={() => pick(e)}
+                onDropped={onPicked}
                 className={cx('spring group relative flex cursor-pointer flex-col items-center border bg-white p-2 text-center hover:border-accent/40 hover:shadow-sm dark:bg-neutral-800', skin === 'app' ? 'rounded-[22px] border-transparent shadow-[0_4px_14px_rgba(80,60,140,0.08)] dark:bg-[#2a2738]' : 'rounded-md border-black/10 dark:border-white/10')}
               >
                 <div className="flex h-16 w-full items-center justify-center">
@@ -120,13 +243,13 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
                     <IconTrash size={16} />
                   </button>
                 )}
-              </div>
+              </LibraryCard>
             ))}
           </div>
         </div>
       ))}
       {grouped.length === 0 && <p className="py-8 text-center text-sm text-neutral-500">Keine Treffer.</p>}
-      <p className="pb-2 text-xs text-neutral-500">Tippen fügt das Möbel in der Bildmitte ein{compact ? '' : ' – am Mac auch per Drag & Drop'}. Höhen sind typische Standardwerte und gelten als ungesichert, bis du ein gemessenes Maß einträgst.</p>
+      <p className="pb-2 text-xs text-neutral-500">{compact ? 'Antippen = an freier Stelle einfügen · gedrückt halten und auf den Grundriss ziehen = genau dort platzieren.' : 'Klicken = an freier Stelle einfügen · auf den Grundriss ziehen = genau dort platzieren.'} Höhen sind typische Standardwerte und gelten als ungesichert, bis du ein gemessenes Maß einträgst.</p>
     </div>
   );
 }

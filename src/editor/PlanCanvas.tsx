@@ -83,6 +83,7 @@ export default function PlanCanvas() {
   const measurements = useStore((s) => s.measurements);
   const pendingMeasure = useStore((s) => s.pendingMeasure);
   const dragging = useStore((s) => s.dragging);
+  const liftedId = useStore((s) => s.liftedId);
   const loaded = useStore((s) => s.loaded);
   const validation = useValidation();
   const [guides, setGuides] = useState<SnapGuide[]>([]);
@@ -188,6 +189,8 @@ export default function PlanCanvas() {
 
   const cancelItemMode = () => {
     const m = mode.current;
+    useStore.getState().setLiftedId(null);
+    useStore.getState().setTrashHover(false);
     if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') && m.moved) {
       const s = useStore.getState();
       const { x, y, rotation, width, depth } = m.startItem;
@@ -200,6 +203,22 @@ export default function PlanCanvas() {
 
   const finishItemMode = () => {
     const m = mode.current;
+    const st0 = useStore.getState();
+    st0.setLiftedId(null);
+    if (m.t === 'drag' && m.moved && st0.trashHover) {
+      // In den Papierkorb: erst zurück an den Ausgangsort (sauberer Verlauf), dann löschen
+      const { x, y } = m.startItem;
+      st0.updateItem(m.id, { x, y }, { record: false });
+      st0.dropCheckpoint();
+      st0.setDragging(false);
+      st0.setTrashHover(false);
+      st0.deleteItem(m.id);
+      navigator.vibrate?.(20);
+      st0.showToast(`🗑️ ${m.startItem.name} gelöscht – ↶ macht es rückgängig`);
+      setGuides([]);
+      return;
+    }
+    st0.setTrashHover(false);
     if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') && m.moved) {
       const s = useStore.getState();
       s.setDragging(false);
@@ -261,9 +280,10 @@ export default function PlanCanvas() {
       const timer = setTimeout(() => {
         if (mode.current.t !== 'pending') return;
         useStore.getState().select({ kind: 'item', id: hit.id });
+        useStore.getState().setLiftedId(hit.id);
         navigator.vibrate?.(12);
         startItemMode('drag', hit.id, world);
-      }, 380);
+      }, 320);
       mode.current = { t: 'pending', start: p, hit, dragOnMove: false, timer };
       return;
     }
@@ -335,6 +355,7 @@ export default function PlanCanvas() {
       if (!m2.moved) {
         m2.moved = true;
         beginEdit();
+        s.setLiftedId(m2.id);
       }
       const st = m2.startItem;
       let x = st.x + (world.x - m2.startWorld.x);
@@ -351,6 +372,7 @@ export default function PlanCanvas() {
       }
       setGuides(g);
       s.updateItem(m2.id, { x, y }, { record: false });
+      s.setTrashHover(overTrash(e.clientX, e.clientY));
     } else if (m2.t === 'rotate') {
       if (!m2.moved) {
         m2.moved = true;
@@ -523,6 +545,7 @@ export default function PlanCanvas() {
                 scale={view.scale}
                 severity={prefs.showChecks ? (validation.worst.get(it.id) === 'info' ? undefined : validation.worst.get(it.id)) : undefined}
                 selected={sel?.id === it.id}
+                lifted={liftedId === it.id}
                 showLabel={prefs.showLabels}
               />
             ))}
@@ -540,6 +563,25 @@ export default function PlanCanvas() {
       </Stage>
     </div>
   );
+}
+
+/** Liegt ein Bildschirmpunkt über dem Papierkorb? */
+export function overTrash(cx: number, cy: number): boolean {
+  const el = document.getElementById('trash-zone');
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  const pad = 18;
+  return cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+}
+
+/** Bildschirmpunkt → Weltkoordinate im 2D-Plan (oder null, wenn außerhalb). */
+export function clientToPlan(cx: number, cy: number): Vec2 | null {
+  const el = document.querySelector('[data-testid=plan]');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+  const v = useStore.getState().view;
+  return { x: (cx - r.left - v.x) / v.scale, y: (cy - r.top - v.y) / v.scale };
 }
 
 export function clampScale(s: number) {

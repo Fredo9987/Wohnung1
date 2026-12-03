@@ -70,6 +70,7 @@ export default function ItemHint({ fixed = false }: { fixed?: boolean }) {
   const dragging = useStore((s) => s.dragging);
   const flash = useStore((s) => s.flash);
   const apt = useStore((s) => s.project.apartment);
+  const trashHover = useStore((s) => s.trashHover);
   const v = useValidation();
   const [, tick] = useState(0);
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function ItemHint({ fixed = false }: { fixed?: boolean }) {
     const t = setTimeout(() => tick((x) => x + 1), 1700);
     return () => clearTimeout(t);
   }, [flash]);
-  if (!it) return null;
+  if (!it || trashHover) return null;
 
   const pts = footprintParts(it).flat();
   const minCeil = Math.min(...pts.map((p) => ceilingAt(apt, p)));

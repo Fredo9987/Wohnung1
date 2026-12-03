@@ -53,6 +53,15 @@ interface State {
   /** 2D-Grundriss oder 3D-Ansicht. */
   mode3d: boolean;
   setMode3d: (b: boolean) => void;
+  /** Möbel wird gerade aus der Bibliothek gezogen (Bildschirmposition). */
+  libDrag: { entry: CatalogEntry; x: number; y: number } | null;
+  setLibDrag: (d: { entry: CatalogEntry; x: number; y: number } | null) => void;
+  /** Finger/Maus über dem Papierkorb. */
+  trashHover: boolean;
+  setTrashHover: (b: boolean) => void;
+  /** Möbel per langem Drücken „angehoben“. */
+  liftedId: string | null;
+  setLiftedId: (id: string | null) => void;
   /** Kurzer Erfolgs-Hinweis an einem Möbel (z. B. „Passt!“). */
   flash: { itemId: string; text: string; at: number } | null;
   setSkin: (s: 'cad' | 'app') => void;
@@ -163,6 +172,12 @@ export const useStore = create<State>((set, get) => ({
   skin: typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches ? 'cad' : 'app',
   flash: null,
   mode3d: false,
+  libDrag: null,
+  setLibDrag: (libDrag) => set({ libDrag }),
+  trashHover: false,
+  setTrashHover: (trashHover) => (get().trashHover !== trashHover ? set({ trashHover }) : undefined),
+  liftedId: null,
+  setLiftedId: (liftedId) => set({ liftedId }),
   setMode3d: (mode3d) => set({ mode3d, tool: 'select', pendingMeasure: null }),
   setSkin: (skin) => set({ skin }),
   setFlash: (f) => set({ flash: f ? { ...f, at: Date.now() } : null }),

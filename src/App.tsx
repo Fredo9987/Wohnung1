@@ -9,6 +9,7 @@ import { CustomFurnitureDialog, FurnitureList, GeometryEditor, HelpPanel, Issues
 import { BottomSheet, IconButton, cx } from './ui/components';
 import ItemHint from './ui/ItemHint';
 import WellbeingPanel, { ScoreChip } from './ui/WellbeingPanel';
+import { DragGhost, TrashZone } from './ui/DragLayer';
 
 const Scene3D = lazy(() => import('./view3d/Scene3D'));
 
@@ -121,6 +122,9 @@ export default function App() {
   const pendingMeasure = useStore((s) => s.pendingMeasure);
   const validation = useValidation();
   const mode3d = useStore((s) => s.mode3d);
+  const libDrag = useStore((s) => s.libDrag);
+  const dragging = useStore((s) => s.dragging);
+  const liftedId = useStore((s) => s.liftedId);
   const errorCount = validation.issues.filter((i) => i.severity === 'error').length;
   const warnCount = validation.issues.filter((i) => i.severity === 'warning').length;
   useStore((s) => s.project); // für Titel-Aktualisierung
@@ -286,6 +290,8 @@ export default function App() {
         </div>
         {!focusMode && <StatusBar />}
         <CustomFurnitureDialog open={sheet === 'custom'} onClose={() => setSheet('none')} />
+        <TrashZone />
+        <DragGhost />
         <Toast text={toast} />
       </div>
     );
@@ -381,6 +387,7 @@ export default function App() {
         initial={sheet === 'props' ? 'peek' : sheet === 'library' || sheet === 'geometry' || sheet === 'list' ? 'full' : 'half'}
         bottom={focusMode ? 0 : 78}
         contentKey={sheet}
+        hidden={!!libDrag || (dragging && !!liftedId)}
         title={sheet === 'props' ? selectionTitle() : SHEET_TITLES[sheet]}
       >
         {sheet === 'props' && item ? (
@@ -395,6 +402,8 @@ export default function App() {
         )}
       </BottomSheet>
       <CustomFurnitureDialog open={sheet === 'custom'} onClose={() => setSheet('library')} />
+      <TrashZone />
+      <DragGhost />
       <Toast text={toast} />
     </div>
   );

@@ -578,7 +578,8 @@ export function HelpPanel() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Ein Finger auf freier Fläche: Grundriss verschieben. Zwei Finger: zoomen.</li>
           <li>Möbel antippen = auswählen. Ausgewähltes Möbel mit einem Finger ziehen = verschieben.</li>
-          <li>Nicht ausgewähltes Möbel lange drücken = sofort verschieben.</li>
+          <li>Möbel lange drücken = anheben und verschieben. Beim Ziehen erscheint unten ein 🗑️ Papierkorb – hineinziehen löscht das Möbel (↶ macht es rückgängig).</li>
+          <li>Bibliothek: Möbel gedrückt halten und auf den Grundriss ziehen = genau dort platzieren. Antippen = an freier Stelle einfügen.</li>
           <li>Runder Griff über dem Möbel = frei drehen (rastet bei 5° und 45° ein). Blaue Quadrate = Breite/Tiefe ziehen.</li>
           <li>Ein zweiter Finger während des Verschiebens bricht die Bewegung ab und zoomt stattdessen.</li>
         </ul>

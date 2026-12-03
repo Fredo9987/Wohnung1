@@ -367,7 +367,7 @@ export const RoomLabels = memo(function RoomLabels({ apt, theme, scale, showDims
 });
 
 // ---------------------------------------------------------------- Möbel
-export const ItemNode = memo(function ItemNode({ it, theme, scale, severity, selected, showLabel }: { it: FurnitureItem; theme: PlanTheme; scale: number; severity?: 'error' | 'warning' | 'info'; selected: boolean; showLabel: boolean }) {
+export const ItemNode = memo(function ItemNode({ it, theme, scale, severity, selected, showLabel, lifted }: { it: FurnitureItem; theme: PlanTheme; scale: number; severity?: 'error' | 'warning' | 'info'; selected: boolean; showLabel: boolean; lifted?: boolean }) {
   const prims = useMemo(() => symbolPrims(it.symbol, it.width, it.depth, { color: it.color, dark: theme.dark, params: it.params }), [it.symbol, it.width, it.depth, it.color, theme.dark, it.params]);
   const outline = useMemo(() => footprintParts(it).map((p) => p.map((q) => rotate(v(q.x - it.x, q.y - it.y), -it.rotation))), [it]);
   const flag = severity === 'error' ? theme.error : severity === 'warning' ? theme.warning : null;
@@ -376,7 +376,11 @@ export const ItemNode = memo(function ItemNode({ it, theme, scale, severity, sel
   const lw = Math.max((sideways ? it.depth : it.width) - 8, 30);
   const labelFits = showLabel && !(it.symbol === 'rug' || it.symbol === 'roundRug') && Math.min(it.width, it.depth) * scale > 30 && lw * scale > 52;
   return (
-    <Group x={it.x} y={it.y} rotation={it.rotation} opacity={it.z > 100 ? 0.8 : 1}>
+    <Group x={it.x} y={it.y} rotation={it.rotation} opacity={lifted ? 0.88 : it.z > 100 ? 0.8 : 1}>
+      {lifted &&
+        outline.map((poly, i) => (
+          <Line key={`sh${i}`} points={flat(poly)} closed fill="rgba(40,30,80,0.28)" x={6 / scale} y={10 / scale} shadowColor="#2a1f5c" shadowBlur={18} shadowOpacity={0.35} listening={false} />
+        ))}
       {prims.map((p, i) => (
         <PrimNode key={i} p={p} />
       ))}

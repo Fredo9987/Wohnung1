@@ -194,7 +194,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
 export const COLOR_SWATCHES = ['#7f8790', '#5e646c', '#2f3236', '#8c9a8f', '#5f8f63', '#7d8a99', '#4f6d8a', '#b08d6e', '#a39486', '#c8ae8a', '#d7c6ae', '#ece8e1', '#ffffff', '#c97b63', '#b5545c', '#d9b44a'];
 
 /** Ausziehbares Bedienfeld (Bottom Sheet) für das Smartphone. */
-export function BottomSheet({ open, onClose, children, title, initial = 'half', right, bottom = 0, contentKey }: { open: boolean; contentKey?: string; onClose: () => void; children: ReactNode; title?: ReactNode; initial?: 'peek' | 'half' | 'full'; right?: ReactNode; bottom?: number }) {
+export function BottomSheet({ open, onClose, children, title, initial = 'half', right, bottom = 0, contentKey, hidden = false }: { open: boolean; hidden?: boolean; contentKey?: string; onClose: () => void; children: ReactNode; title?: ReactNode; initial?: 'peek' | 'half' | 'full'; right?: ReactNode; bottom?: number }) {
   const [snap, setSnap] = useState<'peek' | 'half' | 'full'>(initial);
   const [dragY, setDragY] = useState<number | null>(null);
   const start = useRef<{ y: number; h: number } | null>(null);
@@ -210,7 +210,7 @@ export function BottomSheet({ open, onClose, children, title, initial = 'half', 
     <div
       ref={ref}
       className="sheet fixed inset-x-0 z-40 flex flex-col rounded-t-[28px] border-t border-black/5 bg-white/95 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/95"
-      style={{ height: h, bottom: bottom ? `calc(${bottom}px + env(safe-area-inset-bottom))` : 0, transition: dragY != null ? 'none' : 'height 460ms var(--spring)', paddingBottom: bottom ? 0 : 'env(safe-area-inset-bottom)' }}
+      style={{ height: h, bottom: bottom ? `calc(${bottom}px + env(safe-area-inset-bottom))` : 0, transition: dragY != null ? 'none' : 'height 460ms var(--spring), transform 380ms var(--spring), opacity 200ms ease', paddingBottom: bottom ? 0 : 'env(safe-area-inset-bottom)', transform: hidden ? `translateY(${h + 120}px)` : undefined, opacity: hidden ? 0 : 1, pointerEvents: hidden ? 'none' : undefined }}
     >
       <div
         className="flex shrink-0 cursor-grab touch-none flex-col items-center pt-2"
