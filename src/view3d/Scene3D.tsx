@@ -605,7 +605,7 @@ export default function Scene3D() {
     } catch {
       /* ohne Speicher */
     }
-    return isMobile() ? 'schön' : 'ultra';
+    return 'schnell';
   });
   const setQuality = (q: Quality) => {
     setQualityState(q);
