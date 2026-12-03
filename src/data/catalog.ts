@@ -53,6 +53,7 @@ export const CATALOG: CatalogEntry[] = [
   c('dresser-80', 'Kommode 80 × 40', 'Kommoden', 'dresser', 80, 40, 90, '#d7c6ae', 'Eiche', { params: { drawers: 4 } }),
   c('sideboard-180', 'Sideboard 180 × 45', 'Kommoden', 'dresser', 180, 45, 75, '#b89b7a', 'Nussbaum', { params: { drawers: 4 } }),
   c('hall-wardrobe', 'Garderobenschrank 130 × 40', 'Kleiderschränke', 'wardrobe', 130, 40, 200, '#ece8e1', 'Holzwerkstoff', { params: { doors: 3 } }),
+  c('espresso-station', 'Kaffeestation (Siebträger + Mühle) 80 × 40', 'Kommoden', 'dresser', 80, 40, 90, '#b89b7a', 'Nussbaum', { params: { drawers: 2 } }),
   c('shoe-cabinet', 'Schuhschrank 80 × 30', 'Kommoden', 'dresser', 80, 30, 100, '#ece8e1', 'Holzwerkstoff', { params: { drawers: 2 } }),
   // Nachttische
   c('nightstand', 'Nachttisch 45 × 40', 'Nachttische', 'nightstand', 45, 40, 55, '#d7c6ae', 'Eiche'),
@@ -67,6 +68,7 @@ export const CATALOG: CatalogEntry[] = [
   c('gaming-chair', 'Gaming-Stuhl', 'Bürostühle', 'officeChair', 70, 70, 135, '#2d2f33', 'Kunstleder'),
   // Fernseher
   c('tv-55', 'Fernseher 55″', 'Fernseher', 'tv', 123, 25, 77, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
+  c('tv-58', 'Fernseher 58″ (max. für die Wand neben der Balkontür)', 'Fernseher', 'tv', 129, 25, 83, '#1d1f22', 'Kunststoff', { z: 48, params: { stand: true } }),
   c('tv-65', 'Fernseher 65″', 'Fernseher', 'tv', 145, 27, 90, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
   c('tv-48', 'Fernseher 48″', 'Fernseher', 'tv', 107, 23, 68, '#1d1f22', 'Kunststoff', { z: 50, params: { stand: true } }),
   c('projector-screen', 'Beamer-Leinwand 200 cm', 'Fernseher', 'tv', 210, 10, 10, '#d8d8d8', 'Gewebe', { z: 190, params: { stand: false } }),
@@ -77,6 +79,7 @@ export const CATALOG: CatalogEntry[] = [
   // Esstische
   c('dining-120', 'Esstisch 120 × 80', 'Esstische', 'diningTable', 120, 80, 75, '#d6c2a3', 'Eiche', { params: { chairs: 0 } }),
   c('dining-160', 'Esstisch 160 × 90', 'Esstische', 'diningTable', 160, 90, 75, '#c8ae8a', 'Eiche', { params: { chairs: 0 } }),
+  c('dining-round-80', 'Esstisch rund Ø 80 (2–3 Personen)', 'Esstische', 'roundTable', 80, 80, 75, '#d6c2a3', 'Eiche'),
   c('dining-round-100', 'Esstisch rund Ø 100', 'Esstische', 'roundTable', 100, 100, 75, '#d6c2a3', 'Eiche'),
   c('bistro-70', 'Bistrotisch 70 × 70', 'Esstische', 'diningTable', 70, 70, 75, '#e8e4dc', 'Holz', { params: { chairs: 0 } }),
   c('coffee-table', 'Couchtisch 110 × 60', 'Esstische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),

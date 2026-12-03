@@ -7,7 +7,7 @@ import { normalizeAngle, slopeExtentFromPitch, slopePitchFromExtent } from '../g
 
 export type Selection = { kind: 'item' | 'fixture' | 'room' | 'wall' | 'opening' | 'slope'; id: string } | null;
 export type Tool = 'select' | 'measure';
-export type Sheet = 'none' | 'library' | 'props' | 'view' | 'variants' | 'more' | 'list' | 'geometry' | 'issues' | 'custom' | 'help';
+export type Sheet = 'none' | 'library' | 'props' | 'view' | 'variants' | 'more' | 'list' | 'geometry' | 'issues' | 'custom' | 'help' | 'score';
 
 export interface View {
   scale: number; // Pixel pro cm

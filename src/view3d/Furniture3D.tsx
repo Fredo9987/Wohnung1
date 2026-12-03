@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Fixture, FurnitureItem, SymbolKind } from '../model/types';
 import { M } from './build';
 import { shade } from '../render/symbols';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 type Part = { kind: 'box' | 'cyl' | 'sphere' | 'cone'; pos: [number, number, number]; size: [number, number, number]; color: string; rot?: [number, number, number]; opacity?: number };
 
@@ -235,35 +236,78 @@ export function parts3d(symbol: SymbolKind, w: number, d: number, h: number, col
   return P;
 }
 
-const geoBox = new THREE.BoxGeometry(1, 1, 1);
-const geoCyl = new THREE.CylinderGeometry(1, 1, 1, 20);
-const geoSphere = new THREE.SphereGeometry(1, 18, 12);
-const geoCone = new THREE.ConeGeometry(1, 1, 18, 1, true);
-const matCache = new Map<string, THREE.MeshStandardMaterial>();
-export function mat(color: string, opacity = 1, emissive = '#000000') {
-  const key = `${color}|${opacity}|${emissive}`;
+const BASE = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 16),
+  sphere: new THREE.SphereGeometry(1, 14, 10),
+  cone: new THREE.ConeGeometry(1, 1, 16, 1, true),
+};
+const geoCache = new Map<string, THREE.BufferGeometry>();
+
+/** Alle Teile eines Möbels zu EINER Geometrie mit Vertex-Farben zusammenfassen (1 Draw-Call je Möbel). */
+export function itemGeometry(symbol: SymbolKind, w: number, d: number, h: number, color: string, params?: Record<string, number | string | boolean>): THREE.BufferGeometry {
+  const key = JSON.stringify([symbol, w, d, h, color, params ?? null]);
+  const hit = geoCache.get(key);
+  if (hit) return hit;
+  const parts = parts3d(symbol, w, d, h, color, params);
+  const geos: THREE.BufferGeometry[] = [];
+  const c = new THREE.Color();
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  for (const p of parts) {
+    const g = BASE[p.kind].clone().toNonIndexed();
+    m.compose(new THREE.Vector3(p.pos[0] * M, p.pos[1] * M, p.pos[2] * M), q.setFromEuler(new THREE.Euler(...(p.rot ?? [0, 0, 0]))), new THREE.Vector3(p.size[0] * M, p.size[1] * M, p.size[2] * M));
+    g.applyMatrix4(m);
+    g.deleteAttribute('uv');
+    c.set(p.color);
+    const n = g.getAttribute('position').count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geos.push(g);
+  }
+  const merged = mergeGeometries(geos, false) ?? new THREE.BufferGeometry();
+  geos.forEach((g) => g.dispose());
+  if (geoCache.size > 400) geoCache.clear();
+  geoCache.set(key, merged);
+  return merged;
+}
+
+const matCache = new Map<string, THREE.Material>();
+function itemMaterial(state: 'selected' | 'error' | 'warning' | null | undefined) {
+  const key = state ?? 'none';
   let m = matCache.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.02, transparent: opacity < 1, opacity, emissive, emissiveIntensity: emissive === '#000000' ? 0 : 0.35 });
+    const emissive = state === 'selected' ? '#5b6cff' : state === 'error' ? '#ff2040' : state === 'warning' ? '#ff9a00' : '#000000';
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, emissive, emissiveIntensity: state ? 0.35 : 0 });
     matCache.set(key, m);
   }
   return m;
 }
 
-function PartMesh({ p, emissive }: { p: Part; emissive: string }) {
-  const g = p.kind === 'box' ? geoBox : p.kind === 'cyl' ? geoCyl : p.kind === 'sphere' ? geoSphere : geoCone;
-  const scale: [number, number, number] = p.kind === 'box' ? [p.size[0] * M, p.size[1] * M, p.size[2] * M] : p.kind === 'cone' ? [p.size[0] * M, p.size[1] * M, p.size[2] * M] : [p.size[0] * M, p.size[1] * M * (p.kind === 'sphere' ? 1 : 1), p.size[2] * M];
-  return <mesh geometry={g} material={mat(p.color, p.opacity, emissive)} position={[p.pos[0] * M, p.pos[1] * M, p.pos[2] * M]} scale={scale} rotation={p.rot ?? [0, 0, 0]} castShadow receiveShadow />;
+const plainCache = new Map<string, THREE.MeshStandardMaterial>();
+export function mat(color: string) {
+  let m = plainCache.get(color);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, side: THREE.DoubleSide });
+    plainCache.set(color, m);
+  }
+  return m;
 }
 
-export const FurnitureMesh = memo(function FurnitureMesh({ it, state, onDown }: { it: FurnitureItem | Fixture; state?: 'selected' | 'error' | 'warning' | null; onDown?: (e: unknown) => void }) {
-  const ps = useMemo(() => parts3d(it.symbol, it.width, it.depth, it.height, it.color, 'params' in it ? it.params : undefined), [it]);
-  const emissive = state === 'selected' ? '#5b6cff' : state === 'error' ? '#ff2040' : state === 'warning' ? '#ff9a00' : '#000000';
+export const FurnitureMesh = memo(function FurnitureMesh({ it, state, onDown, shadows }: { it: FurnitureItem | Fixture; state?: 'selected' | 'error' | 'warning' | null; onDown?: (e: unknown) => void; shadows?: boolean }) {
+  const params = 'params' in it ? it.params : undefined;
+  const geo = useMemo(() => itemGeometry(it.symbol, it.width, it.depth, it.height, it.color, params), [it.symbol, it.width, it.depth, it.height, it.color, params]);
   return (
-    <group position={[it.x * M, it.z * M, it.y * M]} rotation={[0, (-it.rotation * Math.PI) / 180, 0]} onPointerDown={onDown as never} userData={{ itemId: it.id }}>
-      {ps.map((p, i) => (
-        <PartMesh key={i} p={p} emissive={emissive} />
-      ))}
-    </group>
+    <mesh
+      geometry={geo}
+      material={itemMaterial(state)}
+      position={[it.x * M, it.z * M, it.y * M]}
+      rotation={[0, (-it.rotation * Math.PI) / 180, 0]}
+      onPointerDown={onDown as never}
+      castShadow={shadows}
+      receiveShadow={shadows}
+      userData={{ itemId: it.id }}
+    />
   );
 });

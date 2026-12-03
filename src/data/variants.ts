@@ -36,7 +36,11 @@ const balconyCafe: Spec[] = [
   ['plant-small', 305, 25, 0],
   ['plant-small', 555, 25, 0],
 ];
-const hall: Spec[] = [['hall-wardrobe', 541, 730, 90, { name: 'Garderobenschrank' }]];
+// Flur: Garderobe rechts, Kaffeestation (Siebträger + Mühle) links gegenüber – Steckdose dort prüfen.
+const hall: Spec[] = [
+  ['hall-wardrobe', 541, 730, 90, { name: 'Garderobenschrank' }],
+  ['espresso-station', 404, 745, 270, { name: 'Kaffeestation (Siebträger + Mühle)' }],
+];
 // Schlafzimmer: Gaube x 100–396 (y 995–1215), Giebelteil x 140–396 (y 1215–1350) mit Schräge an x = 140.
 const bedroom: Spec[] = [
   ['bed-160-slim', 293, 1213, 90, { name: 'Bett 160 × 200' }],
@@ -79,7 +83,27 @@ export function presetLayouts(): Layout[] {
       ...hall,
     ]),
 
-    L('minimal', '2 · Minimalistisch & platzsparend', 'Flaches Sofa, runder Couchtisch, viel freie Fläche; ein großer Arbeitsplatz.', [
+    L('essen', '2 · Esstisch, Sofa & großer TV', 'Für beide: runder Esstisch im Licht unter der Schräge, 3-Sitzer, Fernseher 58″ (größer passt neben der Balkontür nicht).', [
+      ['rug-160x230', 375, 455, 0, { color: '#d9cfc0' }],
+      ['sofa-3', 322, 552.5, 180, { name: 'Sofa 3-Sitzer', color: '#7d8a99' }],
+      ['lowboard-120', 272, 243, 0, { name: 'TV-Board' }],
+      ['tv-58', 276.5, 240, 0, { name: 'Fernseher 58″' }],
+      ['dining-round-80', 257, 390, 0, { name: 'Esstisch rund Ø 80' }],
+      ['chair', 257, 324, 0],
+      ['chair', 257, 456, 180],
+      ['chair', 322, 390, 90, { name: 'Stuhl (3. Platz)' }],
+      ['coffee-round', 390, 450, 0, { name: 'Beistell-/Couchtisch' }],
+      ['reading-lamp', 226, 282, 0, { name: 'Leselampe' }],
+      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ...balconyCafe,
+      ...bedroom,
+      ...officeDesks,
+      ['shelf-140x35', 427.5, 1130, 270, { name: 'Regal an der Trennwand' }],
+      ['sofa-bed', 587.5, 1252, 90, { name: 'Gäste-Schlafsofa' }],
+      ...hall,
+    ]),
+
+    L('minimal', '3 · Minimalistisch & platzsparend', 'Flaches Sofa, runder Couchtisch, viel freie Fläche; ein großer Arbeitsplatz.', [
       ['sofa-3-low', 315, 552.5, 180, { name: 'Sofa flach' }],
       ['rug-round', 340, 430, 0],
       ['coffee-round', 340, 430, 0, { name: 'Couchtisch rund' }],
@@ -98,7 +122,7 @@ export function presetLayouts(): Layout[] {
       ...hall,
     ]),
 
-    L('studio', '3 · Homeoffice, Gaming & Musik', 'Gaming-Platz am Fenster, Keyboard an der Trennwand, Musik-Arbeitsplatz am Giebel.', [
+    L('studio', '4 · Homeoffice, Gaming & Musik', 'Gaming-Platz am Fenster, Keyboard an der Trennwand, Musik-Arbeitsplatz am Giebel.', [
       ['rug-160x230', 360, 440, 0, { color: '#c9ccc8' }],
       ...livingSofa('#5e646c'),
       ...livingTv,
@@ -115,23 +139,22 @@ export function presetLayouts(): Layout[] {
       ...hall,
     ]),
 
-    L('cats', '4 · Stauraum & katzenfreundlich', 'Kratzbaum am Fenster zur Balkonecke, Katzenklo im Bad, Regale, Kniestock-Stauraum.', [
-      ['sofa-3', 320, 552.5, 180, { name: 'Sofa' }],
-      ['wardrobe-knee', 235, 390, 270, { name: 'Kniestockschrank' }],
-      ['coffee-lift', 385, 435, 0, { name: 'Couchtisch Lift 100 × 60' }],
-      ...livingTv,
-      ['shelf-kallax-2x4', 560.5, 561.5, 90, { name: 'Regal 2 × 4' }],
-      ['cat-tree-large', 550, 275, 0, { name: 'Kratzbaum (Ecke zum Balkon)' }],
-      ['cat-bed', 240, 480, 0, { name: 'Katzenbett' }],
-      ['balcony-table', 430, 80, 0, { name: 'Bistrotisch' }],
-      ['balcony-chair', 370, 80, 270],
-      ['cat-bed', 520, 40, 0, { name: 'Katzen-Sonnenplatz (Netz am Geländer!)' }],
-      ['litter-box', 200, 635, 0, { name: 'Katzenklo' }],
-      ['cat-feeding', 190, 960, 180, { name: 'Futterstation' }],
+    L('fengshui', '5 · Wohlfühlen & Feng Shui', 'Sofa mit dem Rücken zur Wand und Blick auf Tür und Fenster, Essplatz im Licht, Arbeitsplätze mit Blick zur Tür.', [
+      ['sofa-3', 257.5, 490, 270, { name: 'Sofa (Rücken zur Schräge)', color: '#8c9a8f' }],
+      ['rug-round', 370, 490, 0, { color: '#e3d6c3' }],
+      ['coffee-round', 370, 490, 0, { name: 'Couchtisch rund' }],
+      ['dining-round-80', 300, 324, 0, { name: 'Esstisch rund Ø 80' }],
+      ['chair', 237, 324, 270],
+      ['chair', 370, 324, 90],
+      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ['reading-lamp', 232, 362, 0, { name: 'Leselampe' }],
+      ...balconyCafe,
       ...bedroom,
-      ...officeDesks,
-      ['shelf-140x35', 427.5, 1130, 270, { name: 'Regal an der Trennwand' }],
-      ['cat-tree-small', 585, 1200, 0, { name: 'Kratzbaum klein' }],
+      ['desk-140', 630, 1035, 0, { name: 'Schreibtisch (Blick zur Tür)' }],
+      ['office-chair', 630, 1100, 180],
+      ['desk-120', 445, 1210, 270, { name: 'Schreibtisch 2 (Tür im Blick, Licht seitlich)', depth: 70 }],
+      ['office-chair', 515, 1210, 90],
+      ['shelf-low', 595, 1315, 180, { name: 'Regal niedrig unter der Schräge', height: 60, width: 90 }],
       ...hall,
     ]),
   ];

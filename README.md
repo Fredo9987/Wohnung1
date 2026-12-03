@@ -21,10 +21,26 @@ Schalter **2D | 3D** (Computer: oben in der Leiste, iPhone: 🧊 in der Navigati
 - Dachschrägen als geneigte Flächen (Kniestock → volle Raumhöhe), Dachfenster, Decke ein/aus, „Wände halbhoch“
 - Alle Möbel und Einbauten (Küche, Bad, Heizkörper) maßstabsgetreu aus Breite/Tiefe/Höhe; problematische Möbel leuchten rot/orange
 - Möbel in 3D antippen und auf dem Boden verschieben (inkl. Einrasten und Prüfung)
-- Kamera: Übersicht, von oben und **Augenhöhe (1,65 m) in jedem Raum** – so spürt man die Schrägen
+- Kamera: Übersicht, von oben und **Rundgang** in Ich-Perspektive (iPhone: Joystick + Wischen, Mac: WASD/Pfeiltasten + Maus) mit Kollision an Wänden und Möbeln; unter Schrägen duckt sich die Kamera („Kopf einziehen!“)
+- Leistung: Wände und jedes Möbel als je eine zusammengefasste Geometrie, auf dem iPhone ohne Schatten und mit reduzierter Auflösung
 - Three.js + React Three Fiber, wird erst beim ersten Öffnen nachgeladen (2D bleibt schnell)
 
 **Native App?** Die Web-App lässt sich über Safari → Teilen → „Zum Home-Bildschirm“ wie eine App installieren (Vollbild, offline, eigenes Symbol). Eine App-Store-App wäre mit Capacitor möglich, braucht aber einen Mac mit Xcode und ein Apple-Entwicklerkonto (99 €/Jahr).
+
+## Wohlfühl-Check (Bewertung)
+
+Bewertet jede Variante mit 0–100 Punkten in acht Kategorien – mit verständlichen ✅/🟡/🔴-Befunden, die man antippen kann:
+
+| Kategorie | Regeln (Auszug) |
+|---|---|
+| 🚶 Platz & Laufwege | Türen erreichbar, Hauptweg Tür → Balkon ≥ 90 cm, Bewegungsflächen, freie Bodenfläche je Raum |
+| 🏠 Dachschrägen | keine Kollision, Schräge sinnvoll mit niedrigen Möbeln genutzt, unsichere Höhen |
+| ☀️ Licht, Fenster & Heizung | Fenster/Balkontür/Heizkörper frei, Pflanzen, zusätzliche Lampe |
+| 📺 Fernsehen | Sofa schaut auf den TV, Sitzabstand ↔ Bildgröße, Fenster seitlich statt gegenüber (Himmelsrichtung, Sonne) |
+| 🛏️ Schlafen | Kopfteil an der Wand, Tür im Blick, keine „Sargposition“, Kopfende nicht unter der Schräge, Zugang |
+| 💻 Arbeiten | Tageslicht seitlich, Tür im Blick (Kommandoposition), zwei Arbeitsplätze |
+| ☯️ Wohlfühlen & Feng Shui | Sofa mit Rücken zur Wand und Blick zur Tür, Esstisch, freier Eingang, Teppich |
+| 🧺 Alltag & Stauraum | Schrankfront für zwei, Kaffeestation, Gästebett, Balkon |
 
 ## Funktionen
 
@@ -49,7 +65,7 @@ Schalter **2D | 3D** (Computer: oben in der Leiste, iPhone: 🧊 in der Navigati
 ```bash
 npm install
 npm run dev        # Entwicklungsserver auf http://localhost:5173 (auch im WLAN erreichbar)
-npm test           # 65 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
+npm test           # 80 automatisierte Tests (Geometrie, Prüfungen, Varianten, Store, Export)
 npm run build      # Produktionsbuild nach dist/ (inkl. Service Worker + Manifest)
 npm run preview    # Produktionsbuild lokal ansehen (Port 4173)
 ```

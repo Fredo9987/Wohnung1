@@ -7,7 +7,7 @@ import { footprintPoints } from '../src/checks/footprint';
 describe('Einrichtungsvarianten', () => {
   const apt = defaultApartment();
   const layouts = presetLayouts();
-  it('enthält vier Varianten', () => expect(layouts).toHaveLength(4));
+  it('enthält fünf Varianten', () => expect(layouts).toHaveLength(5));
   for (const l of layouts) {
     it(`${l.name}: keine Fehler und keine Warnungen mit realen Möbelmaßen`, () => {
       const r = validate(apt, l.items, { minWalkway: 60, standingHeight: 200 });

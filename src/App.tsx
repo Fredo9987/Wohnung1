@@ -8,6 +8,7 @@ import PropertiesPanel, { ItemQuickActions, selectionTitle } from './ui/Properti
 import { CustomFurnitureDialog, FurnitureList, GeometryEditor, HelpPanel, IssuesPanel, ProjectPanel, VariantsPanel, ViewPanel } from './ui/Panels';
 import { BottomSheet, IconButton, cx } from './ui/components';
 import ItemHint from './ui/ItemHint';
+import WellbeingPanel, { ScoreChip } from './ui/WellbeingPanel';
 
 const Scene3D = lazy(() => import('./view3d/Scene3D'));
 
@@ -56,6 +57,7 @@ const SHEET_TITLES: Partial<Record<Sheet, string>> = {
   geometry: 'Grundriss bearbeiten',
   issues: 'Prüfergebnisse',
   help: 'Hilfe & Annahmen',
+  score: 'Wohlfühl-Check',
 };
 
 function SheetContent({ sheet, close }: { sheet: Sheet; close: () => void }) {
@@ -78,6 +80,8 @@ function SheetContent({ sheet, close }: { sheet: Sheet; close: () => void }) {
       return <IssuesPanel onPick={() => useStore.getState().setSheet('props')} />;
     case 'help':
       return <HelpPanel />;
+    case 'score':
+      return <WellbeingPanel onPick={() => useStore.getState().setSheet('props')} />;
     default:
       return null;
   }
@@ -198,6 +202,7 @@ export default function App() {
     const rightTab: Sheet = sheet === 'none' || sheet === 'library' || sheet === 'custom' ? 'props' : sheet;
     const tabs: [Sheet, string][] = [
       ['props', 'Eigenschaften'],
+      ['score', 'Bewertung'],
       ['issues', `Prüfung${issuesBadge ? ` (${issuesBadge})` : ''}`],
       ['variants', 'Varianten'],
       ['list', 'Liste'],
@@ -293,7 +298,7 @@ export default function App() {
     { key: '3d', label: mode3d ? '2D-Plan' : '3D', icon: <span className="text-[22px] leading-none">{mode3d ? '📐' : '🧊'}</span>, onClick: () => useStore.getState().setMode3d(!mode3d), active: mode3d },
     { key: 'measure', label: 'Messen', icon: <span className="text-[22px] leading-none">📏</span>, onClick: () => { useStore.getState().setMode3d(false); setTool(tool === 'measure' ? 'select' : 'measure'); }, active: tool === 'measure' },
     { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => setSheet(sheet === 'variants' ? 'none' : 'variants'), active: sheet === 'variants' },
-    { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">✨</span>, onClick: () => setSheet(['more', 'list', 'geometry', 'help'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help'].includes(sheet) },
+    { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">✨</span>, onClick: () => setSheet(['more', 'list', 'geometry', 'help', 'score'].includes(sheet) ? 'none' : 'more'), active: ['more', 'list', 'geometry', 'help', 'score'].includes(sheet) },
   ];
   const sheetOpen = sheet !== 'none' && sheet !== 'custom' && !(sheet === 'props' && !selection);
   const errCount = validation.issues.filter((i) => i.severity === 'error').length;
@@ -338,6 +343,11 @@ export default function App() {
             <ItemHint />
             <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} pendingMeasure={!!pendingMeasure} />
           </>
+        )}
+        {!focusMode && (
+          <div className={cx('absolute right-3 z-20', mode3d ? 'bottom-12' : 'top-3')}>
+            <ScoreChip onClick={() => setSheet('score')} />
+          </div>
         )}
         <InstallHint />
         <CoachTips />

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { activeItems, useStore } from '../store/useStore';
 import { useValidation } from '../editor/validation';
 import { GLOBAL_ITEM } from '../checks/validate';
@@ -13,6 +13,7 @@ import { useTheme } from './useTheme';
 import { dimensionChains } from '../render/planData';
 import { round } from '../geometry/geom';
 import { SourceBadge } from './GeometryForms';
+import { layoutScore, scoreColor } from './WellbeingPanel';
 
 // ------------------------------------------------------------------ Ansicht
 export function ViewPanel() {
@@ -98,7 +99,7 @@ export function VariantsPanel({ onDone }: { onDone?: () => void }) {
                   </div>
                   {l.description && <div className="mt-0.5 text-[13px] text-neutral-500">{l.description}</div>}
                   <div className="mt-1 text-xs text-neutral-500">
-                    {l.items.length} Möbel{total > 0 ? ` · ${total.toLocaleString('de-DE')} €` : ''} · geändert {new Date(l.updatedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}
+                    <ScoreBadge layoutId={l.id} key={l.updatedAt} /> · {l.items.length} Möbel{total > 0 ? ` · ${total.toLocaleString('de-DE')} €` : ''} · geändert {new Date(l.updatedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}
                   </div>
                 </button>
               )}
@@ -121,6 +122,16 @@ export function VariantsPanel({ onDone }: { onDone?: () => void }) {
         <Button onClick={() => s.restorePresets()}>Vorschläge erneut hinzufügen</Button>
       </div>
     </div>
+  );
+}
+
+function ScoreBadge({ layoutId }: { layoutId: string }) {
+  const n = useMemo(() => layoutScore(layoutId), [layoutId]);
+  if (n == null) return null;
+  return (
+    <span className="font-bold" style={{ color: scoreColor(n) }}>
+      ⭐ {n}
+    </span>
   );
 }
 
@@ -274,6 +285,9 @@ export function ProjectPanel() {
     <div>
       <Section title="Übersicht">
         <div className="grid grid-cols-2 gap-2">
+          <Button variant="primary" className="col-span-2" onClick={() => setSheet('score')}>
+            ⭐ Wohlfühl-Check (Bewertung)
+          </Button>
           <Button onClick={() => setSheet('list')}>Möbelliste & Kosten</Button>
           <Button onClick={() => setSheet('issues')}>Prüfergebnisse</Button>
           <Button onClick={() => setSheet('geometry')}>Grundriss bearbeiten</Button>

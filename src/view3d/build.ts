@@ -26,11 +26,12 @@ export function wallTopAt(apt: Apartment, w: Wall, p: Vec2): number {
  * Wandstück zwischen den Achsparametern t0..t1 als extrudierte Fläche: unten zBottom,
  * oben zTop(t) (folgt der Dachschräge). Lokale Basis: x = Wandrichtung, y = oben, z = Wandnormale.
  */
-export function wallPieceGeometry(w: Wall, t0: number, t1: number, zBottom: (t: number) => number, zTop: (t: number) => number, step = 5): THREE.BufferGeometry | null {
+export function wallPieceGeometry(w: Wall, t0: number, t1: number, zBottom: (t: number) => number, zTop: (t: number) => number, step = 25, breaks: number[] = []): THREE.BufferGeometry | null {
   if (t1 - t0 < 0.1) return null;
-  const ts: number[] = [];
-  for (let t = t0; t < t1; t += step) ts.push(t);
-  ts.push(t1);
+  const set = new Set<number>([t0, t1]);
+  for (let t = t0; t < t1; t += step) set.add(t);
+  for (const b of breaks) if (b > t0 && b < t1) set.add(b);
+  const ts = [...set].sort((a, b) => a - b);
   const top = ts.map((t) => zTop(t));
   const bot = ts.map((t) => zBottom(t));
   if (top.every((h, i) => h - bot[i] < 0.5)) return null;
@@ -50,6 +51,25 @@ export function wallPieceGeometry(w: Wall, t0: number, t1: number, zBottom: (t: 
   return g;
 }
 
+/** Achsparameter, an denen die Wandoberkante wegen einer Dachschräge abknickt. */
+export function slopeBreaks(apt: Apartment, w: Wall): number[] {
+  const d = wallDir(w);
+  const out: number[] = [];
+  for (const s of apt.slopes) {
+    const n = slopeInward(s);
+    const k = d.x * n.x + d.y * n.y; // Änderung des Schrägenabstands je cm Wand
+    const d0 = slopeDistance(s, w.a);
+    if (Math.abs(k) > 1e-6) for (const target of [-w.thickness - 1, 0, s.extent]) out.push((target - d0) / k);
+    const ld = norm(sub(s.line.b, s.line.a));
+    const kk = d.x * ld.x + d.y * ld.y;
+    const L = Math.hypot(s.line.b.x - s.line.a.x, s.line.b.y - s.line.a.y);
+    const p0 = (w.a.x - s.line.a.x) * ld.x + (w.a.y - s.line.a.y) * ld.y;
+    const m = w.thickness / 2 + 1;
+    if (Math.abs(kk) > 1e-6) for (const target of [-m, L + m]) out.push((target - p0) / kk);
+  }
+  return out.filter((t) => Number.isFinite(t));
+}
+
 export interface WallParts {
   solid: THREE.BufferGeometry[];
   glass: { geo: THREE.BufferGeometry; key: string }[];
@@ -65,8 +85,9 @@ export function buildWalls(apt: Apartment): WallParts {
     const at = (t: number) => add(w.a, mul(d, t));
     const top = (t: number) => (w.kind === 'railing' ? w.height : wallTopAt(apt, w, at(t)));
     const zero = () => 0;
+    const br = slopeBreaks(apt, w);
     for (const [t0, t1] of wallSolidIntervals(w, apt.openings, true)) {
-      const g = wallPieceGeometry(w, t0, t1, zero, top);
+      const g = wallPieceGeometry(w, t0, t1, zero, top, 25, br);
       if (g) solid.push(g);
     }
     for (const o of apt.openings.filter((x) => x.wallId === w.id && x.kind !== 'roofWindow')) {
@@ -78,7 +99,7 @@ export function buildWalls(apt: Apartment): WallParts {
         const g = wallPieceGeometry(w, s0, s1, zero, (t) => Math.min(sill, top(t)));
         if (g) solid.push(g);
       }
-      const lintel = wallPieceGeometry(w, s0, s1, (t) => Math.min(head, top(t)), top);
+      const lintel = wallPieceGeometry(w, s0, s1, (t) => Math.min(head, top(t)), top, 25, br);
       if (lintel) solid.push(lintel);
       if (o.kind === 'window' || o.kind === 'balconyDoor') {
         const thin: Wall = { ...w, thickness: 2 };
