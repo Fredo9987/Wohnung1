@@ -1,5 +1,5 @@
 import type { Apartment, FurnitureItem, Opening, Room, Vec2 } from '../model/types';
-import { add, dist, distPointSegment, dot, mul, norm, openingGeometry, pointInPolygon, polygonArea, rotate, sub, v, wallSegmentPolygon, wallSolidIntervals } from '../geometry/geom';
+import { add, dist, fillPolygonRaster, distPointSegment, dot, mul, norm, openingGeometry, polygonArea, rotate, sub, v, wallSegmentPolygon, wallSolidIntervals } from '../geometry/geom';
 import { footprintParts } from './footprint';
 import { ceilingAt, isFloorCovering, roomAt, type ValidationResult } from './validate';
 
@@ -82,6 +82,8 @@ function cat(key: string, emoji: string, title: string, findings: Finding[]): Ca
 }
 
 /** Breiter Hauptweg (Raster, 5 cm): Gibt es einen Weg der Breite width zwischen zwei Öffnungen? */
+const routeBase = new WeakMap<Apartment, Uint8Array>();
+
 export function routeWidthOk(apt: Apartment, items: FurnitureItem[], fromId: string, toId: string, width: number): boolean {
   const CELL = 5;
   const pts = apt.rooms.flatMap((r) => r.polygon);
@@ -89,27 +91,28 @@ export function routeWidthOk(apt: Apartment, items: FurnitureItem[], fromId: str
   const minY = Math.min(...pts.map((p) => p.y)) - 20;
   const W = Math.ceil((Math.max(...pts.map((p) => p.x)) + 20 - minX) / CELL);
   const H = Math.ceil((Math.max(...pts.map((p) => p.y)) + 20 - minY) / CELL);
-  const free = new Uint8Array(W * H);
-  const cellC = (i: number, j: number) => v(minX + (i + 0.5) * CELL, minY + (j + 0.5) * CELL);
-  const fill = (poly: Vec2[], val: number) => {
-    const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y);
-    const i0 = Math.max(0, Math.floor((Math.min(...xs) - minX) / CELL)), i1 = Math.min(W - 1, Math.ceil((Math.max(...xs) - minX) / CELL));
-    const j0 = Math.max(0, Math.floor((Math.min(...ys) - minY) / CELL)), j1 = Math.min(H - 1, Math.ceil((Math.max(...ys) - minY) / CELL));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (pointInPolygon(cellC(i, j), poly, 0)) free[j * W + i] = val;
-  };
-  for (const r of apt.rooms) fill(r.polygon, 1);
-  for (const w of apt.walls) for (const [a, b] of wallSolidIntervals(w, apt.openings, true)) fill(wallSegmentPolygon(w, a, b), 0);
+  const fill = (poly: Vec2[], val: number) => fillPolygonRaster(free, W, H, minX, minY, CELL, poly, val);
   const opPoly = (id: string) => {
     const o = apt.openings.find((x) => x.id === id);
     const w = o && apt.walls.find((x) => x.id === o.wallId);
     return o && w ? openingGeometry(o, w) : null;
   };
-  for (const o of apt.openings) if (o.kind !== 'window' && o.kind !== 'roofWindow') {
-    const g = opPoly(o.id);
-    if (g) fill(g.polygon, 1);
+  // Grundraster (Räume, Wände, Türen) je Wohnung zwischenspeichern; Einbauten ändern sich nicht
+  let base = routeBase.get(apt);
+  if (!base || base.length !== W * H) {
+    base = new Uint8Array(W * H);
+    for (const r of apt.rooms) fillPolygonRaster(base, W, H, minX, minY, CELL, r.polygon, 1);
+    for (const w of apt.walls) for (const [a, b] of wallSolidIntervals(w, apt.openings, true)) fillPolygonRaster(base, W, H, minX, minY, CELL, wallSegmentPolygon(w, a, b), 0);
+    for (const o of apt.openings)
+      if (o.kind !== 'window' && o.kind !== 'roofWindow') {
+        const g = opPoly(o.id);
+        if (g) fillPolygonRaster(base, W, H, minX, minY, CELL, g.polygon, 1);
+      }
+    for (const f of apt.fixtures) if (f.solid && f.z <= 40) footprintParts(f).forEach((p) => fillPolygonRaster(base!, W, H, minX, minY, CELL, p, 0));
+    routeBase.set(apt, base);
   }
+  const free = base.slice();
   for (const it of items) if (!isFloorCovering(it) && it.z <= 40) footprintParts(it).forEach((p) => fill(p, 0));
-  for (const f of apt.fixtures) if (f.solid && f.z <= 40) footprintParts(f).forEach((p) => fill(p, 0));
   // Abstandstransformation (Chamfer 3-4)
   const dt = new Float64Array(W * H);
   for (let k = 0; k < W * H; k++) dt[k] = free[k] ? 1e9 : 0;

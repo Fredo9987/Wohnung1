@@ -9,8 +9,12 @@ export const sub = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x - b.x, y: a.y - b.y });
 export const mul = (a: Vec2, s: number): Vec2 => ({ x: a.x * s, y: a.y * s });
 export const dot = (a: Vec2, b: Vec2) => a.x * b.x + a.y * b.y;
 export const cross = (a: Vec2, b: Vec2) => a.x * b.y - a.y * b.x;
-export const len = (a: Vec2) => Math.hypot(a.x, a.y);
-export const dist = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
+export const len = (a: Vec2) => Math.sqrt(a.x * a.x + a.y * a.y);
+export const dist = (a: Vec2, b: Vec2) => {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+};
 export const norm = (a: Vec2): Vec2 => {
   const l = len(a);
   return l < EPS ? { x: 0, y: 0 } : { x: a.x / l, y: a.y / l };
@@ -121,7 +125,15 @@ export function closestPointOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
 }
 
 export function distPointSegment(p: Vec2, a: Vec2, b: Vec2): number {
-  return dist(p, closestPointOnSegment(p, a, b));
+  // ohne Zwischenobjekte (heiße Schleife in Prüfungen)
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const l2 = abx * abx + aby * aby;
+  let t = l2 < EPS ? 0 : ((p.x - a.x) * abx + (p.y - a.y) * aby) / l2;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = p.x - (a.x + abx * t);
+  const dy = p.y - (a.y + aby * t);
+  return Math.sqrt(dx * dx + dy * dy);
 }
 
 export function segmentsIntersect(p1: Vec2, p2: Vec2, q1: Vec2, q2: Vec2): boolean {
@@ -359,5 +371,49 @@ export function formatCm(n: number): string {
 }
 
 export function formatM(n: number, digits = 2): string {
-  return `${(n / 100).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })} m`;
+  return `${numDE(n / 100, digits, digits)} m`;
+}
+
+/**
+ * Polygon auf ein Raster füllen (Scanline, Zellmittelpunkte, gleiche Regel wie pointInPolygon ohne Toleranz).
+ * Deutlich schneller als Punkt-in-Polygon je Zelle.
+ */
+export function fillPolygonRaster(grid: Uint8Array, W: number, H: number, minX: number, minY: number, cell: number, poly: Vec2[], val: number) {
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (const p of poly) {
+    if (p.y < y0) y0 = p.y;
+    if (p.y > y1) y1 = p.y;
+  }
+  const j0 = Math.max(0, Math.floor((y0 - minY) / cell - 0.5));
+  const j1 = Math.min(H - 1, Math.ceil((y1 - minY) / cell - 0.5));
+  const xs: number[] = [];
+  const n = poly.length;
+  for (let j = j0; j <= j1; j++) {
+    const y = minY + (j + 0.5) * cell;
+    xs.length = 0;
+    for (let i = 0, k = n - 1; i < n; k = i++) {
+      const a = poly[i];
+      const b = poly[k];
+      if (a.y > y !== b.y > y) xs.push(((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x);
+    }
+    if (xs.length < 2) continue;
+    xs.sort((u, v) => u - v);
+    for (let q = 0; q + 1 < xs.length; q += 2) {
+      // Zellmitte x muss im Intervall (xs[q], xs[q+1]] liegen
+      const i0 = Math.max(0, Math.floor((xs[q] - minX) / cell - 0.5) + 1);
+      const i1 = Math.min(W - 1, Math.floor((xs[q + 1] - minX) / cell - 0.5));
+      const row = j * W;
+      for (let i = i0; i <= i1; i++) grid[row + i] = val;
+    }
+  }
+}
+
+const nfCache = new Map<string, Intl.NumberFormat>();
+/** Deutsche Zahl mit festen Nachkommastellen – Formatter werden gecacht (toLocaleString mit Optionen ist teuer). */
+export function numDE(n: number, minFrac = 0, maxFrac = Math.max(minFrac, 3)): string {
+  const k = `${minFrac},${maxFrac}`;
+  let f = nfCache.get(k);
+  if (!f) nfCache.set(k, (f = new Intl.NumberFormat('de-DE', { minimumFractionDigits: minFrac, maximumFractionDigits: maxFrac })));
+  return f.format(n);
 }

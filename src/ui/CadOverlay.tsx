@@ -1,3 +1,4 @@
+import { numDE } from '../geometry/geom';
 import { useCursor } from '../editor/PlanCanvas';
 import { selectedItem, useStore } from '../store/useStore';
 import { useValidation } from '../editor/validation';
@@ -12,7 +13,7 @@ function steps(scale: number) {
   return { major, minor };
 }
 
-const fmtM = (cm: number) => (cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+const fmtM = (cm: number) => numDE(cm / 100, 1, 2);
 
 /** CAD-Lineale oben/links und Fadenkreuz (nur Computer). */
 export function Rulers() {
@@ -122,4 +123,4 @@ export function StatusBar() {
   );
 }
 
-const fmtCm = (v: number) => `${(Math.round(v * 10) / 10).toLocaleString('de-DE', { minimumFractionDigits: 1 })}`.padStart(7, ' ');
+const fmtCm = (v: number) => `${numDE(Math.round(v * 10) / 10, 1)}`.padStart(7, ' ');

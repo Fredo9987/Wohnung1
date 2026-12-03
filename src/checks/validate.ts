@@ -1,5 +1,6 @@
 import type { Apartment, Fixture, FurnitureItem, Opening, ProjectSettings, Room, Vec2, Wall } from '../model/types';
 import {
+  fillPolygonRaster,
   convexOverlapDepth,
   closestPointOnSegment,
   dist,
@@ -127,8 +128,25 @@ export function samplePolygon(poly: Vec2[], step = 10): Vec2[] {
   return pts;
 }
 
+const roomBoxes = new WeakMap<Room, { x0: number; y0: number; x1: number; y1: number }>();
+function roomBox(r: Room) {
+  let b = roomBoxes.get(r);
+  if (!b) {
+    const xs = r.polygon.map((p) => p.x);
+    const ys = r.polygon.map((p) => p.y);
+    b = { x0: Math.min(...xs) - 1, y0: Math.min(...ys) - 1, x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 1 };
+    roomBoxes.set(r, b);
+  }
+  return b;
+}
+
 export function roomAt(rooms: Room[], p: Vec2): Room | undefined {
-  return rooms.find((r) => pointInPolygon(p, r.polygon, 0.5));
+  for (const r of rooms) {
+    const b = roomBox(r);
+    if (p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1) continue;
+    if (pointInPolygon(p, r.polygon, 0.5)) return r;
+  }
+  return undefined;
 }
 
 /** Deckenhöhe an einem Punkt (Dachschrägen + Raumhöhe). */
@@ -500,6 +518,7 @@ export function validate(apt: Apartment, items: FurnitureItem[], settings: Proje
 }
 
 export const GLOBAL_ITEM = 'global';
+const walkBase = new WeakMap<Apartment, Uint8Array>();
 
 /**
  * Erreichbarkeit: Rasteranalyse (5 cm) mit Abstandstransformation. Eine Person benötigt einen
@@ -516,23 +535,23 @@ function walkability(apt: Apartment, solids: Solid[], walls: { wall: Wall; poly:
   const maxY = Math.max(...pts.map((p) => p.y)) + 20;
   const W = Math.ceil((maxX - minX) / CELL);
   const H = Math.ceil((maxY - minY) / CELL);
-  const free = new Uint8Array(W * H);
-  const center = (i: number, j: number) => ({ x: minX + (i + 0.5) * CELL, y: minY + (j + 0.5) * CELL });
   const wallById = new Map(apt.walls.map((w) => [w.id, w]));
   const doorPolys = apt.openings
     .filter((o) => o.kind === 'door' || o.kind === 'entranceDoor' || o.kind === 'balconyDoor' || o.kind === 'passage')
     .map((o) => ({ o, poly: wallById.get(o.wallId) ? openingGeometry(o, wallById.get(o.wallId)!).polygon : [] }))
     .filter((d) => d.poly.length);
 
-  const fill = (poly: Vec2[], val: number) => {
-    const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y);
-    const i0 = Math.max(0, Math.floor((Math.min(...xs) - minX) / CELL)), i1 = Math.min(W - 1, Math.ceil((Math.max(...xs) - minX) / CELL));
-    const j0 = Math.max(0, Math.floor((Math.min(...ys) - minY) / CELL)), j1 = Math.min(H - 1, Math.ceil((Math.max(...ys) - minY) / CELL));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (pointInPolygon(center(i, j), poly, 0)) free[j * W + i] = val;
-  };
-  for (const r of apt.rooms) fill(r.polygon, 1);
-  for (const w of walls) fill(w.poly, 0);
-  for (const d of doorPolys) fill(d.poly, 1);
+  const fill = (poly: Vec2[], val: number) => fillPolygonRaster(free, W, H, minX, minY, CELL, poly, val);
+  // Räume/Wände/Türen ändern sich beim Möbelrücken nicht → Grundraster je Wohnung zwischenspeichern
+  let base = walkBase.get(apt);
+  if (!base || base.length !== W * H) {
+    base = new Uint8Array(W * H);
+    for (const r of apt.rooms) fillPolygonRaster(base, W, H, minX, minY, CELL, r.polygon, 1);
+    for (const w of walls) fillPolygonRaster(base, W, H, minX, minY, CELL, w.poly, 0);
+    for (const d of doorPolys) fillPolygonRaster(base, W, H, minX, minY, CELL, d.poly, 1);
+    walkBase.set(apt, base);
+  }
+  const free = base.slice();
   for (const s of solids) {
     if (s.item && isFloorCovering(s.item)) continue;
     if (s.z0 > 40) continue;
