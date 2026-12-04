@@ -24,6 +24,10 @@ export interface UiPrefs {
   showLabels: boolean;
   snap: boolean;
   theme: 'system' | 'light' | 'dark';
+  /** Favoriten-Möbel (Katalog-IDs) für die Leiste am Handy */
+  favorites: string[];
+  /** zuletzt eingefügte Möbel (Katalog-IDs) */
+  recent: string[];
 }
 
 export interface Measurement {
@@ -129,6 +133,8 @@ export const DEFAULT_PREFS: UiPrefs = {
   showLabels: true,
   snap: true,
   theme: 'system',
+  favorites: [],
+  recent: [],
 };
 
 function loadPrefs(): UiPrefs {
@@ -252,6 +258,7 @@ export const useStore = create<State>((set, get) => ({
     const { view, viewport } = get();
     const pos = at ?? { x: (viewport.w / 2 - view.x) / view.scale, y: (viewport.h / 2 - view.y) / view.scale };
     const it = itemFromCatalog(e, Math.round(pos.x), Math.round(pos.y), 0);
+    get().setPrefs({ recent: [e.id, ...get().prefs.recent.filter((r) => r !== e.id)].slice(0, 12) });
     get().commit((d) => {
       const l = d.layouts.find((x) => x.id === d.activeLayoutId)!;
       l.items.push(it);

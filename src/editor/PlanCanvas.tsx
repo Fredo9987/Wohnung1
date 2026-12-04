@@ -8,6 +8,8 @@ if (typeof window !== 'undefined') Konva.pixelRatio = Math.min(window.devicePixe
 
 /** Mausposition in Weltkoordinaten (nur Computer; eigener Store, damit nur Lineale/Statusleiste neu zeichnen). */
 export const useCursor = create<{ world: Vec2 | null }>(() => ({ world: null }));
+/** Fingerposition beim Ziehen eines Möbels (Bildschirm) – für die Lupe. */
+export const useDragPoint = create<{ p: { x: number; y: number } | null }>(() => ({ p: null }));
 
 type MoveEv = { pointerId: number; pointerType: string; clientX: number; clientY: number; altKey: boolean; shiftKey: boolean };
 import type { FurnitureItem, Vec2 } from '../model/types';
@@ -35,6 +37,7 @@ import { footprintParts } from '../checks/footprint';
 import { isFloorCovering } from '../checks/validate';
 import { add, dot, mul, openingGeometry, pointInPolygon, rotate, sub, v, wallSegmentPolygon, wallSolidIntervals } from '../geometry/geom';
 import { drawingBounds } from '../render/planData';
+import { haptic } from '../ui/haptics';
 import { catalogById } from '../data/catalog';
 
 export const stageRefGlobal: { current: Konva.Stage | null } = { current: null };
@@ -56,7 +59,8 @@ type Mode =
   | { t: 'drag'; id: string; startWorld: Vec2; startItem: FurnitureItem; moved: boolean }
   | { t: 'rotate'; id: string; startItem: FurnitureItem; moved: boolean }
   | { t: 'resize'; id: string; edge: ResizeEdge; startWorld: Vec2; startItem: FurnitureItem; moved: boolean }
-  | { t: 'pinch'; startDist: number; startMid: Vec2; startView: View };
+  | { t: 'pinch'; startDist: number; startMid: Vec2; startView: View }
+  | { t: 'twist'; id: string; startItem: FurnitureItem; rot0: number; a0: number; moved: boolean; snapped: boolean };
 
 export function fitView(w: number, h: number, pad = 28): View {
   const apt = useStore.getState().project.apartment;
@@ -204,7 +208,8 @@ export default function PlanCanvas() {
     const m = mode.current;
     useStore.getState().setLiftedId(null);
     useStore.getState().setTrashHover(false);
-    if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') && m.moved) {
+    useDragPoint.setState({ p: null });
+    if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize' || m.t === 'twist') && m.moved) {
       const s = useStore.getState();
       const { x, y, rotation, width, depth } = m.startItem;
       s.updateItem(m.id, { x, y, rotation, width, depth }, { record: false });
@@ -218,6 +223,7 @@ export default function PlanCanvas() {
     const m = mode.current;
     const st0 = useStore.getState();
     st0.setLiftedId(null);
+    useDragPoint.setState({ p: null });
     if (m.t === 'drag' && m.moved && st0.trashHover) {
       // In den Papierkorb: erst zurück an den Ausgangsort (sauberer Verlauf), dann löschen
       const { x, y } = m.startItem;
@@ -226,13 +232,13 @@ export default function PlanCanvas() {
       st0.setDragging(false);
       st0.setTrashHover(false);
       st0.deleteItem(m.id);
-      navigator.vibrate?.(20);
+      haptic('heavy');
       st0.showToast(`🗑️ ${m.startItem.name} gelöscht – ↶ macht es rückgängig`);
       setGuides([]);
       return;
     }
     st0.setTrashHover(false);
-    if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') && m.moved) {
+    if ((m.t === 'drag' || m.t === 'rotate' || m.t === 'resize' || m.t === 'twist') && m.moved) {
       const s = useStore.getState();
       s.setDragging(false);
       const it = activeItems(s).find((i) => i.id === m.id);
@@ -257,7 +263,26 @@ export default function PlanCanvas() {
     const s = useStore.getState();
 
     if (pointers.current.size === 2) {
-      // Zwei Finger: laufende Bearbeitung abbrechen, Pinch starten
+      // Zwei Finger auf dem ausgewählten Möbel (oder während es gezogen wird): frei drehen
+      const m0 = mode.current;
+      const selId = s.selection?.kind === 'item' ? s.selection.id : null;
+      const [f1, f2] = [...pointers.current.values()];
+      const midW = toWorld({ x: (f1.x + f2.x) / 2, y: (f1.y + f2.y) / 2 });
+      const selItem = selId ? activeItems(s).find((i) => i.id === selId) : undefined;
+      // Finger „umfassen“ das ausgewählte Möbel (Mitte zwischen den Fingern liegt darauf)?
+      const straddles = !!selItem && footprintParts(selItem).some((part) => pointInPolygon(midW, part, 25 / s.view.scale));
+      const editing = m0.t === 'drag' || m0.t === 'rotate' || m0.t === 'resize' ? m0 : null;
+      const twistId = editing ? editing.id : (m0.t === 'pending' && m0.hit?.kind === 'item' && m0.hit.id === selId) || straddles ? selId : null;
+      const twistItem = twistId ? activeItems(s).find((i) => i.id === twistId) : undefined;
+      if (twistItem && !twistItem.locked && e.pointerType !== 'mouse') {
+        if (m0.t === 'pending' && m0.timer) clearTimeout(m0.timer);
+        const [a, b] = [...pointers.current.values()];
+        mode.current = { t: 'twist', id: twistItem.id, startItem: editing ? editing.startItem : twistItem, rot0: twistItem.rotation, a0: Math.atan2(b.y - a.y, b.x - a.x), moved: !!editing?.moved, snapped: false };
+        setGuides([]);
+        useDragPoint.setState({ p: null });
+        return;
+      }
+      // sonst: laufende Bearbeitung abbrechen, Pinch starten
       if (mode.current.t === 'pending' && mode.current.timer) clearTimeout(mode.current.timer);
       cancelItemMode();
       const [a, b] = [...pointers.current.values()];
@@ -294,7 +319,7 @@ export default function PlanCanvas() {
         if (mode.current.t !== 'pending') return;
         useStore.getState().select({ kind: 'item', id: hit.id });
         useStore.getState().setLiftedId(hit.id);
-        navigator.vibrate?.(12);
+        haptic('medium');
         startItemMode('drag', hit.id, world);
       }, 320);
       mode.current = { t: 'pending', start: p, hit, dragOnMove: false, timer };
@@ -305,6 +330,7 @@ export default function PlanCanvas() {
 
   // Bewegungen pro Bildschirm-Frame bündeln (120-Hz-Displays liefern sonst doppelt so viele Updates)
   const pendingMoves = useRef(new Map<number, MoveEv>());
+  const lastSnap = useRef(false);
   const rafId = useRef(0);
   const flushMoves = () => {
     if (rafId.current) cancelAnimationFrame(rafId.current);
@@ -340,6 +366,27 @@ export default function PlanCanvas() {
       const scale = clampScale(sv.scale * (dist / Math.max(m.startDist, 1)));
       const w0 = { x: (m.startMid.x - sv.x) / sv.scale, y: (m.startMid.y - sv.y) / sv.scale };
       s.setView({ scale, x: mid.x - w0.x * scale, y: mid.y - w0.y * scale });
+      return;
+    }
+    if (m.t === 'twist') {
+      const pts = [...pointers.current.values()];
+      if (pts.length < 2) return;
+      const [a, b] = pts;
+      const delta = ((Math.atan2(b.y - a.y, b.x - a.x) - m.a0) * 180) / Math.PI;
+      if (!m.moved && Math.abs(delta) < 3) return;
+      if (!m.moved) {
+        m.moved = true;
+        beginEdit();
+      }
+      s.setLiftedId(m.id);
+      let r = m.rot0 + delta;
+      const nearest = Math.round(r / 90) * 90;
+      const snapped = Math.abs(r - nearest) < 7;
+      if (snapped) r = nearest;
+      else r = Math.round(r);
+      if (snapped && !m.snapped) haptic('light');
+      m.snapped = snapped;
+      s.updateItem(m.id, { rotation: r }, { record: false });
       return;
     }
     if (m.t === 'pending') {
@@ -384,6 +431,11 @@ export default function PlanCanvas() {
         y = Math.round(y * 10) / 10;
       }
       setGuides(g);
+      // kurzes Klicken, sobald das Möbel an einer Kante einrastet
+      const snapNow = g.length > 0;
+      if (snapNow && !lastSnap.current) haptic('light');
+      lastSnap.current = snapNow;
+      if (e.pointerType !== 'mouse') useDragPoint.setState({ p: { x: e.clientX, y: e.clientY } });
       s.updateItem(m2.id, { x, y }, { record: false });
       s.setTrashHover(overTrash(e.clientX, e.clientY));
     } else if (m2.t === 'rotate') {
@@ -420,6 +472,11 @@ export default function PlanCanvas() {
     const m = mode.current;
     const s = useStore.getState();
     pointers.current.delete(e.pointerId);
+    if (m.t === 'twist') {
+      finishItemMode();
+      mode.current = { t: 'idle' };
+      return;
+    }
     if (m.t === 'pinch') {
       if (pointers.current.size === 1) {
         const rest = [...pointers.current.values()][0];
@@ -448,8 +505,8 @@ export default function PlanCanvas() {
     pointers.current.delete(e.pointerId);
     const m = mode.current;
     if (m.t === 'pending' && m.timer) clearTimeout(m.timer);
-    if (m.t === 'drag' || m.t === 'rotate' || m.t === 'resize') finishItemMode();
-    if (pointers.current.size === 0) mode.current = { t: 'idle' };
+    if (m.t === 'drag' || m.t === 'rotate' || m.t === 'resize' || m.t === 'twist') finishItemMode();
+    if (pointers.current.size === 0 || m.t === 'twist') mode.current = { t: 'idle' };
   };
 
   // Mausrad / Trackpad

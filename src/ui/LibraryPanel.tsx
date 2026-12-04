@@ -13,6 +13,7 @@ import { findFreeSpot } from '../editor/placement';
 import { clientToPlan, overTrash } from '../editor/PlanCanvas';
 import { snapItem, snapSegments } from '../editor/snap';
 import { activeItems } from '../store/useStore';
+import { haptic } from './haptics';
 
 /** Antippen: Möbel an einem freien Platz nahe der Bildmitte einfügen. */
 export function addAtFreeSpot(e: CatalogEntry) {
@@ -22,8 +23,11 @@ export function addAtFreeSpot(e: CatalogEntry) {
   s.addItem(e, p);
 }
 
-/** Möbel-Karte aus der Bibliothek ziehen (Maus sofort, Finger nach kurzem Halten). */
-function useCardDrag(e: CatalogEntry, onDropped?: () => void) {
+/**
+ * Möbel-Karte aus der Bibliothek ziehen (Maus sofort, Finger nach kurzem Halten).
+ * upward: Finger nach oben wischen startet sofort das Ziehen (Favoriten-Leiste), seitlich = scrollen.
+ */
+export function useCardDrag(e: CatalogEntry, onDropped?: () => void, upward = false) {
   const ref = useRef<HTMLDivElement>(null);
   const st = useRef<{ x: number; y: number; id: number; touch: boolean; active: boolean; timer?: ReturnType<typeof setTimeout> } | null>(null);
   const suppressClick = useRef(false);
@@ -46,7 +50,7 @@ function useCardDrag(e: CatalogEntry, onDropped?: () => void) {
     } catch {
       /* ignorieren */
     }
-    navigator.vibrate?.(12);
+    haptic('medium');
     useStore.getState().setLibDrag({ entry: e, x, y });
   };
   const finish = (x: number, y: number) => {
@@ -64,6 +68,7 @@ function useCardDrag(e: CatalogEntry, onDropped?: () => void) {
     const snapped = s.prefs.snap ? snapItem({ x: p.x, y: p.y, width: e.width, depth: e.depth, rotation: 0 }, snapSegments(s.project.apartment, activeItems(s)), Math.min(14, 11 / s.view.scale), s.prefs.grid) : p;
     const id = s.addItem(e, { x: Math.round(snapped.x), y: Math.round(snapped.y) });
     s.setFlash({ itemId: id, text: 'Passt!' });
+    haptic('light');
     onDropped?.();
   };
   return {
@@ -84,6 +89,13 @@ function useCardDrag(e: CatalogEntry, onDropped?: () => void) {
       const moved = Math.hypot(ev.clientX - c.x, ev.clientY - c.y);
       if (!c.active) {
         if (c.touch) {
+          const dx = ev.clientX - c.x;
+          const dy = ev.clientY - c.y;
+          if (upward && dy < -8 && -dy > Math.abs(dx)) {
+            if (c.timer) clearTimeout(c.timer);
+            activate(ev.clientX, ev.clientY, ev.pointerId);
+            return;
+          }
           if (moved > 10 && c.timer) {
             clearTimeout(c.timer);
             st.current = null; // Wischen = Liste scrollen
@@ -241,6 +253,7 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
                 <div className="text-[11px] tabular-nums text-neutral-500">
                   {e.width} × {e.depth} × {e.height} cm
                 </div>
+                <FavStar id={e.id} />
                 {e.custom && (
                   <button
                     type="button"
@@ -273,6 +286,30 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       className={cx('spring h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium', active ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-neutral-700 dark:bg-white/10 dark:text-neutral-200')}
     >
       {children}
+    </button>
+  );
+}
+
+/** ⭐ an der Möbel-Karte: Favorit für die Leiste am Handy. */
+export function FavStar({ id }: { id: string }) {
+  const fav = useStore((s) => s.prefs.favorites.includes(id));
+  return (
+    <button
+      type="button"
+      aria-label={fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}
+      aria-pressed={fav}
+      className={cx('absolute left-1 top-1 flex h-8 w-8 items-center justify-center rounded-full text-[17px] transition', fav ? 'opacity-100' : 'opacity-40 grayscale hover:opacity-80')}
+      onPointerDown={(ev) => ev.stopPropagation()}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        const s = useStore.getState();
+        const list = s.prefs.favorites;
+        s.setPrefs({ favorites: fav ? list.filter((x) => x !== id) : [...list, id] });
+        haptic('light');
+        s.showToast(fav ? 'Aus den Favoriten entfernt' : '⭐ In der Favoriten-Leiste');
+      }}
+    >
+      ⭐
     </button>
   );
 }

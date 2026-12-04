@@ -295,10 +295,14 @@ export function ProjectPanel() {
   };
   return (
     <div>
-      <Section title="Werkzeuge">
+      <Section>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
+              ['🎨', 'Varianten', () => setSheet('variants')],
+              ['✨', 'Auto-Einrichten', () => setSheet('auto')],
+              ['⚖️', 'Vergleichen', () => setSheet('compare')],
+              ['⭐', 'Bewertung', () => setSheet('score')],
               ['👀', 'Ansicht', () => setSheet('view')],
               [
                 '📏',
@@ -312,7 +316,6 @@ export function ProjectPanel() {
               ],
               ['🧾', 'Liste & Kosten', () => setSheet('list')],
               ['📐', 'Grundriss', () => setSheet('geometry')],
-              ['✅', 'Prüfung', () => setSheet('issues')],
               ['💡', 'Hilfe', () => setSheet('help')],
             ] as [string, string, () => void][]
           ).map(([e, l, fn]) => (

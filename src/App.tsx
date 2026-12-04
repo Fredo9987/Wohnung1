@@ -10,6 +10,7 @@ import { BottomSheet, IconButton, cx } from './ui/components';
 import ItemHint from './ui/ItemHint';
 import WellbeingPanel, { ScoreChip } from './ui/WellbeingPanel';
 import AutoArrangePanel from './ui/AutoArrangePanel';
+import { DragLoupe, MobileBottom } from './ui/MobileDock';
 import CompareView from './ui/CompareView';
 import { DragGhost, TrashZone } from './ui/DragLayer';
 
@@ -55,7 +56,7 @@ const SHEET_TITLES: Partial<Record<Sheet, string>> = {
   library: 'Möbel hinzufügen',
   view: 'Ansicht',
   variants: 'Einrichtungsvarianten',
-  more: 'Mehr',
+  more: 'Menü',
   list: 'Möbelliste & Kosten',
   geometry: 'Grundriss bearbeiten',
   issues: 'Prüfergebnisse',
@@ -104,6 +105,9 @@ export default function App() {
   }, [isDesktop]);
   // iPhone: ausgewähltes Möbel nicht hinter dem Bedienfeld verstecken
   const selId = useStore((s) => (s.selection?.kind === 'item' ? s.selection.id : null));
+  // Handy: Möbel-Details als großes Fenster erst nach „Details ›“
+  const [propsFull, setPropsFull] = useState(false);
+  useEffect(() => setPropsFull(false), [selId]);
   useEffect(() => {
     if (isDesktop || !selId) return;
     const s = useStore.getState();
@@ -111,7 +115,7 @@ export default function App() {
     if (!it || s.dragging) return;
     const sy = s.view.y + it.y * s.view.scale;
     const sx = s.view.x + it.x * s.view.scale;
-    if (sy > s.viewport.h - 230 || sy < 70 || sx < 20 || sx > s.viewport.w - 20) centerOn({ x: it.x, y: it.y });
+    if (sy > s.viewport.h - 120 || sy < 70 || sx < 20 || sx > s.viewport.w - 20) centerOn({ x: it.x, y: it.y });
   }, [selId, isDesktop]);
   const sheet = useStore((s) => s.sheet);
   const setSheet = useStore((s) => s.setSheet);
@@ -329,18 +333,11 @@ export default function App() {
   }
 
   // ------------------------------------------------------------ iPhone / Mobil
-  const MORE_SHEETS: Sheet[] = ['more', 'list', 'geometry', 'help', 'view'];
-  const SCORE_SHEETS: Sheet[] = ['score', 'issues'];
-  const VARIANT_SHEETS: Sheet[] = ['variants', 'auto', 'compare'];
-  const toggle = (k: Sheet, group: Sheet[]) => setSheet(group.includes(sheet) ? 'none' : k);
-  const navItems: { key: string; label: string; icon: React.ReactNode; onClick: () => void; active: boolean; badge?: number }[] = [
-    { key: 'lib', label: 'Möbel', icon: <span className="text-[22px] leading-none">🛋️</span>, onClick: () => toggle('library', ['library']), active: sheet === 'library' },
-    { key: 'variants', label: 'Varianten', icon: <span className="text-[22px] leading-none">🎨</span>, onClick: () => toggle('variants', VARIANT_SHEETS), active: VARIANT_SHEETS.includes(sheet) },
-    { key: '3d', label: mode3d ? '2D-Plan' : '3D', icon: <span className="text-[22px] leading-none">{mode3d ? '📐' : '🧊'}</span>, onClick: () => useStore.getState().setMode3d(!mode3d), active: mode3d },
-    { key: 'score', label: 'Bewertung', icon: <span className="text-[22px] leading-none">⭐</span>, onClick: () => toggle('score', SCORE_SHEETS), active: SCORE_SHEETS.includes(sheet), badge: issuesBadge },
-    { key: 'more', label: 'Mehr', icon: <span className="text-[22px] leading-none">☰</span>, onClick: () => toggle('more', MORE_SHEETS), active: MORE_SHEETS.includes(sheet) || tool === 'measure' },
-  ];
-  const sheetOpen = sheet !== 'none' && sheet !== 'custom' && !(sheet === 'props' && !selection);
+  // ein einziges Menü (☰) für alles Seltenere; Varianten und Bewertung zusätzlich oben in der Kopfzeile
+  const MENU_SHEETS: Sheet[] = ['more', 'list', 'geometry', 'help', 'view', 'variants', 'auto', 'compare', 'score', 'issues'];
+  const menuActive = MENU_SHEETS.includes(sheet) || tool === 'measure';
+  const compactSel = sheet === 'props' && !!item && !propsFull;
+  const sheetOpen = sheet !== 'none' && sheet !== 'custom' && !(sheet === 'props' && !selection) && !compactSel;
   const errCount = validation.issues.filter((i) => i.severity === 'error').length;
   const roundBtn = 'spring flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#5b5470] shadow-[0_4px_14px_rgba(80,60,140,0.12)] disabled:opacity-35 dark:bg-[#2a2738] dark:text-[#e9e4ff]';
   return (
@@ -374,40 +371,34 @@ export default function App() {
             <CanvasOverlay fit={fit} toggleFullscreen={toggleFullscreen} focusMode={focusMode} pendingMeasure={!!pendingMeasure} />
           </>
         )}
-<InstallHint />
+        {!focusMode && (
+          <button
+            type="button"
+            aria-label={mode3d ? 'Zurück zum 2D-Plan' : '3D-Ansicht'}
+            onClick={() => useStore.getState().setMode3d(!mode3d)}
+            className="spring absolute right-3 top-3 z-20 flex h-11 items-center gap-1.5 rounded-full bg-white px-3.5 text-[14px] font-bold text-[#5b47d6] shadow-[0_6px_18px_rgba(80,60,140,0.16)] dark:bg-[#2a2738] dark:text-[#cfc6ff]"
+          >
+            <span className="text-[18px] leading-none">{mode3d ? '📐' : '🧊'}</span>
+            {mode3d ? '2D' : '3D'}
+          </button>
+        )}
+        <InstallHint />
         <CoachTips />
       </main>
       {!focusMode && (
         <nav className="z-30 shrink-0 px-3 pt-1.5" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
-          <div className="flex items-stretch rounded-[26px] bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(80,60,140,0.16)] backdrop-blur-xl dark:bg-[#2a2738]/95">
-            {navItems.map((n) => (
-              <button
-                key={n.key}
-                type="button"
-                onClick={n.onClick}
-                className={cx(
-                  'spring flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[10.5px] font-bold',
-                  n.active ? 'scale-[1.04] bg-pastel-lilac text-[#5b47d6] dark:bg-[#3b3360] dark:text-[#cfc6ff]' : 'text-[#8a83a0]',
-                )}
-              >
-                <span className="relative">
-                  {n.icon}
-                  {!!n.badge && <span className="absolute -right-2.5 -top-1 min-w-[16px] rounded-full bg-[#ff6b8a] px-1 text-[10px] leading-4 text-white">{n.badge}</span>}
-                </span>
-                {n.label}
-              </button>
-            ))}
-          </div>
+          <MobileBottom menuActive={menuActive} onMenu={() => setSheet(menuActive && sheet !== 'none' ? 'none' : 'more')} onDetails={() => setPropsFull(true)} />
         </nav>
       )}
       <BottomSheet
         open={sheetOpen}
         onClose={() => {
+          if (sheet === 'props' && item && propsFull) return setPropsFull(false); // zurück zur kompakten Leiste
           if (sheet === 'props') useStore.getState().select(null);
           setSheet('none');
         }}
-        initial={sheet === 'props' ? 'peek' : sheet === 'library' || sheet === 'geometry' || sheet === 'list' || sheet === 'auto' || sheet === 'compare' ? 'full' : 'half'}
-        bottom={focusMode ? 0 : 78}
+        initial={sheet === 'props' ? 'half' : sheet === 'library' || sheet === 'geometry' || sheet === 'list' || sheet === 'auto' || sheet === 'compare' ? 'full' : 'half'}
+        bottom={focusMode ? 0 : 86}
         contentKey={sheet}
         hidden={!!libDrag || (dragging && !!liftedId)}
         title={sheet === 'props' ? selectionTitle() : SHEET_TITLES[sheet]}
@@ -426,6 +417,7 @@ export default function App() {
       <CustomFurnitureDialog open={sheet === 'custom'} onClose={() => setSheet('library')} />
       <TrashZone />
       <DragGhost />
+      <DragLoupe />
       <Toast text={toast} />
     </div>
   );

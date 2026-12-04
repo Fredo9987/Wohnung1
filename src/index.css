@@ -113,3 +113,10 @@ html[data-skin='cad'] input[inputmode='decimal'] {
 html[data-skin='cad'] .plan-canvas {
   cursor: crosshair !important;
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

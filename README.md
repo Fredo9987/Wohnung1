@@ -47,6 +47,14 @@ Bewertet jede Variante mit 0–100 Punkten in acht Kategorien – mit verständl
 | ☯️ Wohlfühlen & Feng Shui | Sofa mit Rücken zur Wand und Blick zur Tür, Esstisch, freier Eingang, Teppich |
 | 🧺 Alltag & Stauraum | Schrankfront für zwei, Kaffeestation, Gästebett, Balkon |
 
+## Handy-Bedienung
+
+- **Favoriten-Leiste unten:** antippen = an freier Stelle einfügen, nach oben auf den Plan ziehen = genau dort platzieren. Eigene Favoriten per ⭐ im Katalog („＋ Alle“); ohne Favoriten zeigt die Leiste zuletzt benutzte Möbel und Vorschläge.
+- **Mülleimer statt Leiste:** Beim Ziehen eines Möbels wird die Leiste zum Papierkorb – dort loslassen = löschen (Rückgängig möglich).
+- **Kompakte Möbel-Leiste:** Ein ausgewähltes Möbel zeigt nur eine schmale Werkzeugleiste (drehen, kopieren, sperren, löschen); „Details ›“ öffnet alles Weitere.
+- **Lupe** über dem Finger beim Ziehen, **Zwei-Finger-Drehen** des ausgewählten Möbels (rastet bei 0/90/180/270° ein), **Haptik** beim Einrasten (Android; iPhone ab iOS 18 eingeschränkt).
+- **Ein Menü (☰)** für Varianten, Auto-Einrichten, Vergleichen, Bewertung, Ansicht, Messen, Liste, Grundriss und Hilfe; 3D-Schalter oben rechts im Plan.
+
 ## Automatisch einrichten & Varianten vergleichen
 
 - **✨ Automatisch einrichten** (Kopfleiste am Computer, „Varianten“ am iPhone): Raum wählen, Möbel abhaken, die umgestellt werden dürfen. Ein Web Worker probiert in ~4 s über tausend Anordnungen (Rücken an jeder Wand, frei im Raum, TV bleibt auf dem Lowboard, Stühle am Tisch) und bewertet jede mit Prüfung + Wohlfühl-Check. Die 3 besten Vorschläge lassen sich übernehmen (mit Rückgängig) oder als neue Variante speichern.

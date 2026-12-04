@@ -40,7 +40,7 @@ export function DragGhost() {
   );
 }
 
-/** Papierkorb wie auf dem iPhone-Homescreen: erscheint beim Ziehen. */
+/** Papierkorb: am Handy ersetzt er beim Ziehen die Favoriten-Leiste unten, am Computer kleine Pille. */
 export function TrashZone() {
   const dragging = useStore((s) => s.dragging);
   const lifted = useStore((s) => s.liftedId);
@@ -48,16 +48,35 @@ export function TrashZone() {
   const hover = useStore((s) => s.trashHover);
   const skin = useStore((s) => s.skin);
   const visible = (dragging && !!lifted) || !!lib;
+  if (skin === 'app')
+    return (
+      <div
+        id="trash-zone"
+        className={cx(
+          'pointer-events-none fixed inset-x-3 z-[65] flex h-[70px] items-center justify-center gap-2 rounded-[26px] text-[16px] font-bold shadow-[0_10px_30px_rgba(80,40,60,0.25)]',
+          hover ? 'bg-[#f0597a] text-white' : 'bg-[#ffe3ea] text-[#b8204a] dark:bg-[#4a2533] dark:text-[#ffb3c4]',
+        )}
+        style={{
+          bottom: 'max(8px, env(safe-area-inset-bottom))',
+          transform: `translateY(${visible ? 0 : 120}px) scale(${hover ? 1.04 : 1})`,
+          opacity: visible ? 1 : 0,
+          transition: 'transform 320ms var(--spring), opacity 160ms ease, background-color 150ms ease',
+        }}
+        aria-hidden={!visible}
+      >
+        <span className={cx('text-[28px] transition-transform', hover && 'rotate-[-12deg] scale-110')}>🗑️</span>
+        {hover ? 'Loslassen = löschen' : lib ? 'Hierher = verwerfen' : 'Zum Löschen hierher ziehen'}
+      </div>
+    );
   return (
     <div
       id="trash-zone"
       className={cx(
-        'pointer-events-none fixed left-1/2 z-[65] flex items-center gap-2 whitespace-nowrap rounded-full px-5 font-bold shadow-[0_10px_30px_rgba(80,40,60,0.25)]',
-        skin === 'app' ? 'h-14 text-[15px]' : 'h-11 font-mono text-[12.5px]',
+        'pointer-events-none fixed left-1/2 z-[65] flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 font-mono text-[12.5px] font-bold shadow-[0_10px_30px_rgba(80,40,60,0.25)]',
         hover ? 'bg-[#f0597a] text-white' : 'bg-white/95 text-[#b8204a] dark:bg-[#2a2738]',
       )}
       style={{
-        bottom: skin === 'app' ? 'calc(96px + env(safe-area-inset-bottom))' : 48,
+        bottom: 48,
         transform: `translateX(-50%) translateY(${visible ? 0 : 160}px) scale(${hover ? 1.12 : 1})`,
         opacity: visible ? 1 : 0,
         transition: 'transform 380ms var(--spring), opacity 200ms ease, background-color 150ms ease',
