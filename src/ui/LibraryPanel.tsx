@@ -15,6 +15,13 @@ import { snapItem, snapSegments } from '../editor/snap';
 import { activeItems } from '../store/useStore';
 import { haptic } from './haptics';
 
+const SYNONYMS: [string, string][] = [
+  ['sofatisch', 'couchtisch'],
+  ['sofa tisch', 'couchtisch'],
+  ['wohnzimmertisch', 'couchtisch'],
+  ['kaffeetisch', 'couchtisch'],
+];
+
 /** Antippen: Möbel an einem freien Platz nahe der Bildmitte einfügen. */
 export function addAtFreeSpot(e: CatalogEntry) {
   const s = useStore.getState();
@@ -181,7 +188,10 @@ export default function LibraryPanel({ onPicked, compact }: { onPicked?: () => v
   const skin = useStore((s) => s.skin);
   const all = useMemo(() => [...CATALOG, ...custom.map((c) => ({ ...c, category: c.category || 'Eigene Möbel' }))], [custom]);
   const filtered = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    // Suchbegriffe mit Synonymen („Sofatisch“ findet Couchtische usw.)
+    let t = q.trim().toLowerCase();
+    for (const [from, to] of SYNONYMS) if (t.includes(from)) t = t.replace(from, to);
+    if (t === 'couch') t = 'sofa';
     return all.filter((e) => (!cat || e.category === cat || (cat === 'Eigene Möbel' && e.custom)) && (!t || e.name.toLowerCase().includes(t) || e.category.toLowerCase().includes(t)));
   }, [all, q, cat]);
   const grouped = useMemo(() => {

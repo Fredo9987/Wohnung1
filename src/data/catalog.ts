@@ -34,6 +34,15 @@ export const CATALOG: CatalogEntry[] = [
   c('armchair', 'Sessel', 'Sessel', 'armchair', 80, 85, 90, '#b08d6e', 'Stoff'),
   c('armchair-lounge', 'Loungesessel', 'Sessel', 'armchair', 85, 90, 100, '#6f6a64', 'Leder'),
   c('pouf', 'Pouf / Hocker', 'Sessel', 'roundTable', 50, 50, 42, '#c9b79c', 'Strick'),
+  // Couchtische (Sofatische) & Beistelltische
+  c('coffee-table', 'Couchtisch 110 × 60', 'Couchtische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
+  c('coffee-120', 'Couchtisch groß 120 × 65', 'Couchtische', 'diningTable', 120, 65, 40, '#8b6f52', 'Nussbaum', { params: { chairs: 0 } }),
+  c('coffee-lift', 'Couchtisch Lift 100 × 60 (auch zum Essen)', 'Couchtische', 'diningTable', 100, 60, 45, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
+  c('coffee-90', 'Couchtisch 90 × 55', 'Couchtische', 'diningTable', 90, 55, 42, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
+  c('coffee-round', 'Couchtisch rund Ø 80', 'Couchtische', 'roundTable', 80, 80, 40, '#cdb594', 'Eiche'),
+  c('coffee-round-60', 'Couchtisch rund Ø 60', 'Couchtische', 'roundTable', 60, 60, 42, '#e6e1d8', 'Weiß lackiert'),
+  c('side-table-45', 'Beistelltisch rund Ø 45', 'Couchtische', 'roundTable', 45, 45, 50, '#3b3f46', 'Metall'),
+  c('side-table-sq', 'Beistelltisch 40 × 40', 'Couchtische', 'diningTable', 40, 40, 55, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
   // Betten
   c('bed-180', 'Doppelbett 180 × 200', 'Betten', 'bed', 190, 210, 95, '#d8d2c8', 'Holz', { params: { mattressWidth: 180, mattressLength: 200, headboard: 6 } }),
   c('bed-160-slim', 'Bett 160 × 200 schmaler Rahmen (164 × 206)', 'Betten', 'bed', 164, 206, 90, '#d8d2c8', 'Holz', { params: { mattressWidth: 160, mattressLength: 200, headboard: 3 } }),
@@ -84,10 +93,6 @@ export const CATALOG: CatalogEntry[] = [
   c('dining-round-80', 'Esstisch rund Ø 80 (2–3 Personen)', 'Esstische', 'roundTable', 80, 80, 75, '#d6c2a3', 'Eiche'),
   c('dining-round-100', 'Esstisch rund Ø 100', 'Esstische', 'roundTable', 100, 100, 75, '#d6c2a3', 'Eiche'),
   c('bistro-70', 'Bistrotisch 70 × 70', 'Esstische', 'diningTable', 70, 70, 75, '#e8e4dc', 'Holz', { params: { chairs: 0 } }),
-  c('coffee-table', 'Couchtisch 110 × 60', 'Esstische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
-  c('coffee-lift', 'Couchtisch Lift 100 × 60 (auch zum Essen)', 'Esstische', 'diningTable', 100, 60, 45, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
-  c('coffee-90', 'Couchtisch 90 × 55', 'Esstische', 'diningTable', 90, 55, 42, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
-  c('coffee-round', 'Couchtisch rund Ø 80', 'Esstische', 'roundTable', 80, 80, 40, '#cdb594', 'Eiche'),
   // Stühle
   c('chair', 'Stuhl', 'Stühle', 'chair', 45, 52, 82, '#9c8b75', 'Holz'),
   c('chair-upholstered', 'Polsterstuhl', 'Stühle', 'chair', 50, 56, 85, '#8b9490', 'Stoff'),

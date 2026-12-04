@@ -88,6 +88,7 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   Sofas: '🛋️',
   Ecksofas: '🛋️',
   Sessel: '💺',
+  Couchtische: '☕',
   Betten: '🛏️',
   Kleiderschränke: '🚪',
   Kommoden: '🗄️',

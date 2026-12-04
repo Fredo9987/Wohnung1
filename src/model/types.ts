@@ -272,6 +272,7 @@ export const CATEGORIES = [
   'Sofas',
   'Ecksofas',
   'Sessel',
+  'Couchtische',
   'Betten',
   'Kleiderschränke',
   'Kommoden',

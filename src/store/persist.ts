@@ -22,6 +22,8 @@ export async function initPersistence() {
         if (!p.layouts.some((l) => l.id === p.activeLayoutId)) p.activeLayoutId = p.layouts[0].id;
         setTimeout(() => useStore.getState().showToast('Grundriss auf die neuesten Maße aktualisiert'), 600);
       }
+      // Couch- und Beistelltische haben jetzt eine eigene Kategorie
+      for (const l of p.layouts) for (const it of l.items) if (it.category === 'Esstische' && /^(coffee-|side-table)/.test(it.catalogId)) it.category = 'Couchtische';
       useStore.setState({ project: p, past: [], future: [] });
     }
   } catch (e) {
