@@ -20,6 +20,6 @@ describe('Gespeichertes Projekt + neuere Grundriss-Daten', () => {
     expect(p.apartment.rooms.length).toBe(9);
     expect(p.layouts.some((l) => l.id === 'eigene-1')).toBe(true);
     expect(p.activeLayoutId).toBe('eigene-1');
-    expect(p.apartment.fixtures.find((f) => f.id === 'f-heizkoerper')!.depth).toBe(35);
+    expect(p.apartment.fixtures.find((f) => f.id === 'f-heizkoerper')!.depth).toBe(29);
   });
 });

@@ -20,7 +20,7 @@ describe('Einrichtungsvarianten', () => {
       const sofa = l.items.find((i) => (l.id === 'preset-kino' ? i.symbol === 'tv' : i.symbol === 'sofa' || i.symbol === 'cornerSofa') && r.roomOf.get(i.id) === 'wohnen');
       expect(sofa).toBeTruthy();
       const minX = Math.min(...footprintPoints(sofa!).map((p) => p.x));
-      expect(minX).toBeLessThan(210 + 59); // reicht in den Schrägenbereich (Kniestock x = 210, Ausdehnung 59 cm)
+      expect(minX).toBeLessThan(210 + 97); // reicht in den Schrägenbereich (Kniestock x = 210, Ausdehnung 97 cm)
     });
     it(`${l.name}: alle Objekte haben 3D-Daten`, () => {
       for (const it of l.items) {

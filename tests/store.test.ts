@@ -68,9 +68,9 @@ describe('Store', () => {
     expect(table.x).toBe(before.find((b) => b.id === table.id)!.x); // links der Kante: bleibt
     const wc = p.apartment.fixtures.find((f) => f.id === 'f-wc')!;
     expect(wc.x).toBeCloseTo(715); // rechts der Kante: wandert mit
-    expect(p.apartment.fixtures.find((f) => f.id === 'f-heizkoerper')!.x).toBeCloseTo(572.5); // Heizkörper wandert mit der Wand (+10)
+    expect(p.apartment.fixtures.find((f) => f.id === 'f-heizkoerper')!.x).toBeCloseTo(575.5); // Heizkörper wandert mit der Wand (+10)
     const fenster = p.apartment.openings.find((o) => o.id === 'o-wohnen-fenster')!;
-    expect(fenster.offset).toBeCloseTo(210.5);
+    expect(fenster.offset).toBeCloseTo(207.25);
     const r = validate(p.apartment, p.layouts[0].items, p.settings);
     expect(r.issues.filter((i) => i.severity === 'error')).toEqual([]);
   });

@@ -1,7 +1,7 @@
 {
   "schema": "wohnplaner.apartment",
   "version": 2,
-  "revision": 7,
+  "revision": 8,
   "name": "Dachgeschosswohnung Stuttgart-Rohr",
   "unit": "cm",
   "northDeg": 160,
@@ -11,7 +11,8 @@
     "Alle übrigen Maße per Pixelmessung (± 5–10 cm) oder aus Fotos/Normmaßen – als „geschätzt“ markiert.",
     "Koordinaten in cm: x nach rechts, y nach unten (Plan-oben = Süden), z nach oben. x = 0: linke Traufe des Hauptteils, y = 0: Außenkante Balkon.",
     "Schlaf- und Arbeitszimmer wie im bemaßten Originalplan mit Versprung: Gaube 0,40 bzw. 0,70 m vor der Kniestockwand. Schrägen nur im Giebelteil: Kniestock ≈ 0,50 m, volle Höhe pessimistisch nach 1,00 m.",
-    "Heizkörper Wohnzimmer (Angabe Bewohner): so lang wie das Fenster (≈ 2,00 m), ragt ≥ 30 cm aus der Wand (angesetzt 35 cm), ≈ 60 cm hoch (angesetzt 65 cm). Davor ≥ 15 cm frei lassen – dort passt kein Tisch."
+    "Heizkörper Wohnzimmer (Angabe Bewohner): so lang wie das Fenster (≈ 2,00 m), ragt ≥ 30 cm aus der Wand (angesetzt 35 cm), ≈ 60 cm hoch (angesetzt 65 cm). Davor ≥ 15 cm frei lassen – dort passt kein Tisch.",
+    "Wohnzimmer-Aufmaß 16.12.2026: Wandstück Sofaecke–Balkontür 1,44; Sofaecke–Wohnzimmertür 2,16 (Messkante offen); Fensterbreite 2,075; Höhe 2,00 m bei 0,60 m vor der Kniestockwand; Nachtspeicher ≈ 1,14 breit, 0,29 Ausladung, ≈ 1,20 Abstand zur Balkonwand / 1,40 zur Eingangswand; Fensterbank 24–25 tief, ≈ 10 cm Überstand. Tür–Balkontür gerade 3,80 (inkl. Laibung der Balkontür; Raumtiefe bleibt 3,76 laut Plan)."
   ],
   "walls": [
     {
@@ -484,7 +485,7 @@
       "id": "o-balkon-fest",
       "wallId": "w-wohnen-balkon",
       "kind": "window",
-      "offset": 191.0,
+      "offset": 203.0,
       "width": 82.0,
       "height": 213.5,
       "sill": 0,
@@ -493,14 +494,14 @@
       "rooms": [
         "wohnen"
       ],
-      "source": "estimated",
-      "note": "Festverglasung 0,82 der Balkontür-Anlage (bodentief)"
+      "source": "measured",
+      "note": "Festverglasung 0,82 (bodentief); Beginn 1,44 ab Sofaecke gemessen, Breite aus Plan"
     },
     {
       "id": "o-balkontuer",
       "wallId": "w-wohnen-balkon",
       "kind": "balconyDoor",
-      "offset": 279.0,
+      "offset": 291.0,
       "width": 94.0,
       "height": 213.5,
       "sill": 0,
@@ -511,14 +512,14 @@
         "balkon"
       ],
       "source": "estimated",
-      "note": "Flügel 0,94, Anschlag rechts; Gesamtanlage ≈ 1,76 (Plan: 1,51) – nachmessen"
+      "note": "Flügel 0,94, Anschlag rechts; Lage aus Aufmaß 1,44 + 0,82, Breite nicht neu gemessen"
     },
     {
       "id": "o-wohnen-fenster",
       "wallId": "w-wohnen-re",
       "kind": "window",
-      "offset": 210.5,
-      "width": 201.0,
+      "offset": 207.25,
+      "width": 207.5,
       "height": 123.5,
       "sill": 90,
       "swingSide": 1,
@@ -526,14 +527,14 @@
       "rooms": [
         "wohnen"
       ],
-      "source": "estimated",
-      "note": "2,01 breit; Brüstung 0,90 angenommen, Heizkörper darunter"
+      "source": "measured",
+      "note": "Breite 2,075 gemessen; Lage (0,77 ab Eingangsecke) und Brüstung 0,90 noch geschätzt"
     },
     {
       "id": "o-wohnen-tuer",
       "wallId": "w-wohnen-flur",
       "kind": "door",
-      "offset": 350.25,
+      "offset": 334.25,
       "width": 88.5,
       "height": 201,
       "sill": 0,
@@ -543,8 +544,8 @@
         "flur",
         "wohnen"
       ],
-      "source": "estimated",
-      "note": "Rohbau 0,885, Abstand Ecke 2,32 ± 5 cm"
+      "source": "measured",
+      "note": "Rohbau 0,885; Abstand Sofaecke 2,16 (Aufmaß 16.12., Messkante unbestätigt)"
     },
     {
       "id": "o-bad-tuer",
@@ -1074,11 +1075,11 @@
       },
       "inwardSide": -1,
       "kneeHeight": 148,
-      "pitchDeg": 54.9,
+      "pitchDeg": 40.9,
       "roomHeight": 232,
-      "extent": 59,
+      "extent": 97,
       "source": "estimated",
-      "note": "Kniestock ≈ 1,48 m, volle Höhe 0,59 m vor der Wand (≈ 55°) – aus Fotos und Normmaßen"
+      "note": "Gemessen: 2,00 m Höhe bei 0,60 m vor der Wand. Kniestock 1,48 und Raumhöhe 2,32 weiter geschätzt – bitte nachmessen."
     },
     {
       "id": "s-bad",
@@ -1224,20 +1225,21 @@
     },
     {
       "id": "f-heizkoerper",
-      "name": "Heizkörper (Nachtspeicher) ≈ 2,00 × 0,35 × 0,65",
+      "name": "Nachtspeicher ≈ 1,14 × 0,29 × 0,65",
       "symbol": "radiator",
-      "x": 562.5,
-      "y": 423.0,
+      "x": 565.5,
+      "y": 401,
       "z": 0,
-      "width": 200,
-      "depth": 35,
+      "width": 114,
+      "depth": 29,
       "height": 65,
       "rotation": 90,
       "color": "#f4f3ef",
       "material": "Metall",
       "roomId": "wohnen",
       "solid": true,
-      "source": "measured"
+      "source": "measured",
+      "note": "Breite ≈ 1,14, Ausladung ≈ 0,29 ab Wand (Fotoablesung); ≈ 1,20 ab Balkonwand; Höhe geschätzt"
     },
     {
       "id": "f-bad-wanne",

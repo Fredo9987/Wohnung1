@@ -20,13 +20,13 @@ function build(variantKey: string, specs: Spec[]): FurnitureItem[] {
 
 // Gemeinsame Bausteine ------------------------------------------------------
 // Wohnzimmer innen x 210–580, y 224–600; Schräge an der linken Wand (Kniestock 1,48 m);
-// Heizkörper unter dem Fenster (x 560–580, y 323–523) – davor 15 cm frei, deshalb kein Esstisch.
+// Nachtspeicher unter dem Fenster (x 551–580, y 344–458, Aufmaß 12/2026) – davor frei halten, deshalb kein Esstisch.
 const livingTv: Spec[] = [
   ['lowboard-120', 272, 243, 0, { name: 'TV-Board' }],
   ['tv-55', 272, 240, 0, { name: 'Fernseher 55″' }],
 ];
 const livingSofa = (color: string): Spec[] => [
-  ['corner-220', 320, 515, 180, { name: 'Ecksofa 220 × 170', color }],
+  ['corner-220', 310, 515, 180, { name: 'Ecksofa 200 × 170', width: 200, color }],
   ['coffee-lift', 375, 435, 0, { name: 'Couchtisch Lift 100 × 60' }],
 ];
 const balconyCafe: Spec[] = [
@@ -73,7 +73,7 @@ export function presetLayouts(): Layout[] {
       ['rug-160x230', 360, 440, 0, { color: '#d9cfc0' }],
       ...livingSofa('#7f8790'),
       ...livingTv,
-      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ['plant-large', 557, 254, 0, { name: 'Pflanze (Ecke zum Balkon)', width: 44, depth: 44 }],
       ['reading-lamp', 232, 410, 0],
       ...balconyCafe,
       ...bedroom,
@@ -85,7 +85,7 @@ export function presetLayouts(): Layout[] {
 
     L('essen', '2 · Esstisch, Sofa & großer TV', 'Für beide: runder Esstisch im Licht unter der Schräge, 3-Sitzer, Fernseher 58″ (größer passt neben der Balkontür nicht).', [
       ['rug-160x230', 375, 455, 0, { color: '#d9cfc0' }],
-      ['sofa-3', 322, 552.5, 180, { name: 'Sofa 3-Sitzer', color: '#7d8a99' }],
+      ['sofa-3', 310, 552.5, 180, { name: 'Sofa 3-Sitzer (200)', width: 200, color: '#7d8a99' }],
       ['lowboard-120', 272, 243, 0, { name: 'TV-Board' }],
       ['tv-58', 276.5, 240, 0, { name: 'Fernseher 58″' }],
       ['dining-round-80', 257, 390, 0, { name: 'Esstisch rund Ø 80' }],
@@ -93,8 +93,8 @@ export function presetLayouts(): Layout[] {
       ['chair', 257, 456, 180],
       ['chair', 322, 390, 90, { name: 'Stuhl (3. Platz)' }],
       ['coffee-round', 390, 450, 0, { name: 'Beistell-/Couchtisch' }],
-      ['reading-lamp', 226, 282, 0, { name: 'Leselampe' }],
-      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ['reading-lamp', 230, 282, 0, { name: 'Leselampe' }],
+      ['plant-large', 557, 254, 0, { name: 'Pflanze (Ecke zum Balkon)', width: 44, depth: 44 }],
       ...balconyCafe,
       ...bedroom,
       ...officeDesks,
@@ -141,14 +141,14 @@ export function presetLayouts(): Layout[] {
 
     L('kino', '6 · Heimkino 75″ an der Schräge', 'Fernseher 75″ an der Kniestockwand (passt unter die Schräge), Sofa gegenüber mit 30 cm Abstand zum Nachtspeicher, kleiner Esstisch am Balkon.', [
       ['rug-160x230', 340, 415, 90, { color: '#cfc6b8' }],
-      ['lowboard-180-low', 230, 410, 270, { name: 'TV-Lowboard flach 180' }],
-      ['tv-75', 232.5, 410, 270, { name: 'Fernseher 75″' }],
+      ['lowboard-180-low', 233, 410, 270, { name: 'TV-Lowboard flach 180' }],
+      ['tv-75', 235.5, 410, 270, { name: 'Fernseher 75″' }],
       ['sofa-3', 467.5, 415, 90, { name: 'Sofa 2,5-Sitzer (190)', width: 190, color: '#5e646c' }],
       ['coffee-round', 380, 480, 0, { name: 'Beistelltisch rund Ø 60', width: 60, depth: 60 }],
       ['dining-round-80', 290, 265, 0, { name: 'Esstisch rund Ø 80' }],
       ['chair', 236, 265, 270],
       ['chair', 290, 328, 180],
-      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ['plant-large', 557, 254, 0, { name: 'Pflanze (Ecke zum Balkon)', width: 44, depth: 44 }],
       ['reading-lamp', 232, 520, 0, { name: 'Leselampe' }],
       ...balconyCafe,
       ...bedroom,
@@ -165,7 +165,7 @@ export function presetLayouts(): Layout[] {
       ['dining-round-80', 300, 324, 0, { name: 'Esstisch rund Ø 80' }],
       ['chair', 237, 324, 270],
       ['chair', 370, 324, 90],
-      ['plant-large', 550, 260, 0, { name: 'Pflanze (Ecke zum Balkon)' }],
+      ['plant-large', 557, 254, 0, { name: 'Pflanze (Ecke zum Balkon)', width: 44, depth: 44 }],
       ['reading-lamp', 232, 362, 0, { name: 'Leselampe' }],
       ...balconyCafe,
       ...bedroom,
