@@ -22,6 +22,8 @@ const c = (
 export const CATALOG: CatalogEntry[] = [
   // Sofas
   c('sofa-2', '2-Sitzer-Sofa', 'Sofas', 'sofa', 160, 90, 85, '#8c9a8f', 'Stoff', { params: { seats: 2 } }),
+  c('sofa-loveseat', 'Loveseat 1,5-Sitzer 120 × 85', 'Sofas', 'sofa', 120, 85, 82, '#b08d6e', 'Stoff', { params: { seats: 2 } }),
+  c('sofa-2-small', '2-Sitzer kompakt 145 × 80', 'Sofas', 'sofa', 145, 80, 80, '#7d8a99', 'Stoff', { params: { seats: 2 } }),
   c('sofa-3', '3-Sitzer-Sofa', 'Sofas', 'sofa', 220, 95, 85, '#7d8a99', 'Stoff', { params: { seats: 3 } }),
   c('sofa-3-low', '3-Sitzer flach (Dachschräge)', 'Sofas', 'sofa', 210, 95, 72, '#a39486', 'Cord', { params: { seats: 3 } }),
   c('sofa-bed', 'Schlafsofa (Gäste)', 'Sofas', 'sofa', 190, 95, 85, '#9aa3a8', 'Stoff', { params: { seats: 2, sleeper: true } }),
@@ -30,9 +32,22 @@ export const CATALOG: CatalogEntry[] = [
   c('corner-280', 'Ecksofa 280 × 200', 'Ecksofas', 'cornerSofa', 280, 200, 82, '#9b8b7a', 'Stoff', { params: { chaise: 'left', chaiseDepth: 200, seatDepth: 95 } }),
   c('corner-220', 'Ecksofa 220 × 170 (passt ins Wohnzimmer)', 'Ecksofas', 'cornerSofa', 220, 170, 80, '#7f8790', 'Stoff', { params: { chaise: 'right', chaiseDepth: 170, seatDepth: 95 } }),
   c('corner-230-low', 'Ecksofa kompakt 230 × 150', 'Ecksofas', 'cornerSofa', 230, 150, 75, '#7f8f86', 'Stoff', { params: { chaise: 'right', chaiseDepth: 150, seatDepth: 90 } }),
+  c('corner-180-140', 'Mini-Ecksofa 180 × 140', 'Ecksofas', 'cornerSofa', 180, 140, 78, '#8a8f96', 'Stoff', { params: { chaise: 'right', chaiseDepth: 140, seatDepth: 82 } }),
+  c('corner-200-140', 'Ecksofa klein 200 × 140', 'Ecksofas', 'cornerSofa', 200, 140, 80, '#6f7780', 'Stoff', { params: { chaise: 'right', chaiseDepth: 140, seatDepth: 85 } }),
+  c('corner-210-150', 'Ecksofa mit Recamiere 210 × 150', 'Ecksofas', 'cornerSofa', 210, 150, 82, '#9a958c', 'Cord', { params: { chaise: 'left', chaiseDepth: 150, seatDepth: 88 } }),
+  c('corner-210-low', 'Ecksofa flach 210 × 155 (Dachschräge)', 'Ecksofas', 'cornerSofa', 210, 155, 70, '#7d8a99', 'Stoff', { params: { chaise: 'right', chaiseDepth: 155, seatDepth: 88 } }),
+  c('corner-200-200', 'L-Ecksofa 200 × 200 (zwei Schenkel)', 'Ecksofas', 'cornerSofa', 200, 200, 80, '#5e646c', 'Stoff', { params: { chaise: 'right', chaiseDepth: 200, seatDepth: 85 } }),
+  c('corner-240-160', 'Ecksofa 240 × 160', 'Ecksofas', 'cornerSofa', 240, 160, 82, '#80868f', 'Stoff', { params: { chaise: 'right', chaiseDepth: 160, seatDepth: 90 } }),
+  c('corner-250-170-bed', 'Ecksofa mit Schlaffunktion 250 × 170', 'Ecksofas', 'cornerSofa', 250, 170, 85, '#7f8f86', 'Stoff', { params: { chaise: 'left', chaiseDepth: 170, seatDepth: 92, sleeper: true } }),
   // Sessel
   c('armchair', 'Sessel', 'Sessel', 'armchair', 80, 85, 90, '#b08d6e', 'Stoff'),
   c('armchair-lounge', 'Loungesessel', 'Sessel', 'armchair', 85, 90, 100, '#6f6a64', 'Leder'),
+  c('armchair-small', 'Sessel klein (Cocktailsessel)', 'Sessel', 'armchair', 65, 70, 78, '#b5a48f', 'Stoff'),
+  c('armchair-mini', 'Sessel mini 60 × 62', 'Sessel', 'armchair', 60, 62, 75, '#8c9a8f', 'Bouclé'),
+  c('armchair-swivel', 'Drehsessel kompakt', 'Sessel', 'armchair', 72, 75, 85, '#7f8790', 'Stoff'),
+  c('armchair-wing', 'Ohrensessel', 'Sessel', 'armchair', 76, 85, 105, '#6f7780', 'Stoff'),
+  c('armchair-rattan', 'Rattansessel', 'Sessel', 'armchair', 70, 72, 80, '#c8a675', 'Rattan'),
+  c('beanbag', 'Sitzsack / Bodensessel', 'Sessel', 'armchair', 75, 85, 65, '#9a958c', 'Stoff'),
   c('pouf', 'Pouf / Hocker', 'Sessel', 'roundTable', 50, 50, 42, '#c9b79c', 'Strick'),
   // Couchtische (Sofatische) & Beistelltische
   c('coffee-table', 'Couchtisch 110 × 60', 'Couchtische', 'diningTable', 110, 60, 40, '#cdb594', 'Eiche', { params: { chairs: 0 } }),
